@@ -1018,64 +1018,115 @@ void LightManagerChannel::restoreSummerFromMask(uint16_t mask)
 
 #include <cstring>
 
-#define LMG_LOAD_SP(P, S)                                                                                  \
-    do                                                                                                     \
-    {                                                                                                      \
-        HCL::SetpointV2& sp = pr.sps[(S) - 1];                                                             \
-        sp.active           = ParamLMG_CHP##P##_SP##S##_Active;                                            \
-        sp.anchorType       = static_cast<HCL::AnchorType>(ParamLMG_CHP##P##_SP##S##_AnchorType);          \
-        sp.hour             = ParamLMG_CHP##P##_SP##S##_Hour;                                              \
-        sp.minute           = ParamLMG_CHP##P##_SP##S##_Minute;                                            \
-        sp.offsetMinutes    = ParamLMG_CHP##P##_SP##S##_OffsetMinutes;                                     \
-        sp.clampMode        = static_cast<HCL::ClampMode>(ParamLMG_CHP##P##_SP##S##_ClampMode);            \
-        sp.clampHour        = ParamLMG_CHP##P##_SP##S##_ClampHour;                                         \
-        sp.clampMinute      = ParamLMG_CHP##P##_SP##S##_ClampMinute;                                       \
-        sp.kelvin           = ParamLMG_CHP##P##_SP##S##_Kelvin;                                            \
-        sp.brightnessFine   = HCL::percentToFine(ParamLMG_CHP##P##_SP##S##_Brightness);                    \
-        sp.brightness       = HCL::fineToPercent(sp.brightnessFine);                                       \
-        sp.extColorTempMode = static_cast<HCL::ExtColorTempMode>(ParamLMG_CHP##P##_SP##S##_ExtColorTempMode); \
-        sp.extMixPercent    = ParamLMG_CHP##P##_SP##S##_ExtMixPercent;                                     \
-    } while (0)
+namespace
+{
+    // Profile parameter layout, taken from knxprod.h. The generator emits the four profile
+    // slots at a constant stride, so one loop replaces four unrolled macro expansions.
+    constexpr uint16_t kHdrBase      = LMG_CHP1_Active;
+    constexpr uint16_t kHdrStride    = LMG_CHP2_Active - LMG_CHP1_Active;
+    constexpr uint16_t kNameBase     = LMG_CHP1_Name;
+    constexpr uint16_t kNameLen      = LMG_CHP1_NameLength;
+    constexpr uint16_t kSpBase       = LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpStride     = LMG_CHP1_SP2_Active - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpProfStride = LMG_CHP2_SP1_Active - LMG_CHP1_SP1_Active;
 
-#define LMG_LOAD_PROFILE(P)                                                                                \
-    do                                                                                                     \
-    {                                                                                                      \
-        HCL::ProfileV2& pr = _profilesV2[(P) - 1];                                                         \
-        pr.active          = ParamLMG_CHP##P##_Active;                                                     \
-        const auto nmStr   = ParamLMG_CHP##P##_NameStr;                                                    \
-        const char* nm     = nmStr.c_str();                                                                \
-        std::memset(pr.name, 0, sizeof(pr.name));                                                          \
-        if (nm) std::strncpy(pr.name, nm, sizeof(pr.name) - 1);                                            \
-        pr.weekdayMask     =   (ParamLMG_CHP##P##_DayMo  ? HCL::WeekdayMaskBits::Monday    : 0)            \
-                             | (ParamLMG_CHP##P##_DayDi  ? HCL::WeekdayMaskBits::Tuesday   : 0)            \
-                             | (ParamLMG_CHP##P##_DayMi  ? HCL::WeekdayMaskBits::Wednesday : 0)            \
-                             | (ParamLMG_CHP##P##_DayDo  ? HCL::WeekdayMaskBits::Thursday  : 0)            \
-                             | (ParamLMG_CHP##P##_DayFr  ? HCL::WeekdayMaskBits::Friday    : 0)            \
-                             | (ParamLMG_CHP##P##_DaySa  ? HCL::WeekdayMaskBits::Saturday  : 0)            \
-                             | (ParamLMG_CHP##P##_DaySo  ? HCL::WeekdayMaskBits::Sunday    : 0)            \
-                             | (ParamLMG_CHP##P##_DayUrl ? HCL::WeekdayMaskBits::Vacation  : 0)            \
-                             | (ParamLMG_CHP##P##_DayFei ? HCL::WeekdayMaskBits::Holiday   : 0);           \
-        switch (ParamLMG_CHP##P##_SeasonFilter)                                                            \
-        {                                                                                                  \
-            case 1: pr.weekdayMask |= HCL::WeekdayMaskBits::Summer;   break;                              \
-            case 2: pr.weekdayMask |= HCL::WeekdayMaskBits::Winter;   break;                              \
-            case 3: pr.weekdayMask |= HCL::WeekdayMaskBits::Fallback; break;                              \
-            default: break; /* 0 = Beide: keine zusätzlichen Bits */                                       \
-        }                                                                                                  \
-        uint8_t cnt        = ParamLMG_CHP##P##_SPCount;                                                    \
-        if (cnt > HCL::ProfileV2::MAX_SETPOINTS) cnt = HCL::ProfileV2::MAX_SETPOINTS;                      \
-        pr.spCount         = cnt;                                                                          \
-        LMG_LOAD_SP(P, 1);  LMG_LOAD_SP(P, 2);  LMG_LOAD_SP(P, 3);  LMG_LOAD_SP(P, 4);  LMG_LOAD_SP(P, 5); \
-        LMG_LOAD_SP(P, 6);  LMG_LOAD_SP(P, 7);  LMG_LOAD_SP(P, 8);  LMG_LOAD_SP(P, 9);  LMG_LOAD_SP(P, 10);\
-    } while (0)
+    // Field positions inside one profile header, relative to its Active byte.
+    constexpr uint16_t kHdrDays    = LMG_CHP1_DayMo - LMG_CHP1_Active;
+    constexpr uint16_t kHdrDayFei  = LMG_CHP1_DayFei - LMG_CHP1_Active;
+    constexpr uint16_t kHdrSeason  = LMG_CHP1_SeasonFilter - LMG_CHP1_Active;
+    constexpr uint16_t kHdrSpCount = LMG_CHP1_SPCount - LMG_CHP1_Active;
+
+    // Field positions inside one setpoint block, relative to its Active byte.
+    constexpr uint16_t kSpAnchor   = LMG_CHP1_SP1_AnchorType - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpHour     = LMG_CHP1_SP1_Hour - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpMinute   = LMG_CHP1_SP1_Minute - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpOffset   = LMG_CHP1_SP1_OffsetMinutes - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpClampMd  = LMG_CHP1_SP1_ClampMode - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpClampH   = LMG_CHP1_SP1_ClampHour - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpClampM   = LMG_CHP1_SP1_ClampMinute - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpKelvin   = LMG_CHP1_SP1_Kelvin - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpBright   = LMG_CHP1_SP1_Brightness - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpExtMode  = LMG_CHP1_SP1_ExtColorTempMode - LMG_CHP1_SP1_Active;
+    constexpr uint16_t kSpExtMix   = LMG_CHP1_SP1_ExtMixPercent - LMG_CHP1_SP1_Active;
+
+    // The loop is only valid while the generator keeps the layout equidistant. A changed
+    // ETS layout must break the build here, not produce silently wrong profiles.
+    static_assert(LMG_CHP3_Active - LMG_CHP2_Active == kHdrStride, "profile header stride");
+    static_assert(LMG_CHP4_Active - LMG_CHP3_Active == kHdrStride, "profile header stride");
+    static_assert(LMG_CHP2_Name - LMG_CHP1_Name == kHdrStride, "profile name stride");
+    static_assert(LMG_CHP2_SPCount - LMG_CHP1_SPCount == kHdrStride, "SPCount stride");
+    static_assert(LMG_CHP2_DayMo - LMG_CHP1_DayMo == kHdrStride, "day bits stride");
+    static_assert(LMG_CHP3_SP1_Active - LMG_CHP2_SP1_Active == kSpProfStride, "setpoint block stride");
+    static_assert(LMG_CHP4_SP1_Active - LMG_CHP3_SP1_Active == kSpProfStride, "setpoint block stride");
+    static_assert(LMG_CHP1_SP3_Active - LMG_CHP1_SP2_Active == kSpStride, "setpoint stride");
+    static_assert(LMG_CHP1_SP10_Active - LMG_CHP1_SP9_Active == kSpStride, "setpoint stride");
+    static_assert(kSpProfStride == kSpStride * HCL::ProfileV2::MAX_SETPOINTS,
+                  "profile setpoint block must hold exactly MAX_SETPOINTS entries");
+    static_assert(LMG_CHP1_ActiveMask == 0x80 && LMG_CHP1_SP1_ActiveMask == 0x80, "active bit position");
+} // namespace
 
 void LightManagerChannel::loadProfilesV2()
 {
-    LMG_LOAD_PROFILE(1);
-    LMG_LOAD_PROFILE(2);
-    LMG_LOAD_PROFILE(3);
-    LMG_LOAD_PROFILE(4);
+    for (uint8_t p = 0; p < 4; ++p)
+    {
+        HCL::ProfileV2& pr = _profilesV2[p];
+        const uint16_t hdr = LMG_ParamCalcIndex(kHdrBase + p * kHdrStride);
+
+        pr.active = (knx.paramByte(hdr) & LMG_CHP1_ActiveMask) != 0;
+
+        const auto nmStr = knx.paramString(LMG_ParamCalcIndex(kNameBase + p * kHdrStride), kNameLen);
+        const char* nm = nmStr.c_str();
+        std::memset(pr.name, 0, sizeof(pr.name));
+        if (nm) std::strncpy(pr.name, nm, sizeof(pr.name) - 1);
+
+        // Monday..Vacation sit in one byte, MSB first; Holiday is the MSB of the next.
+        const uint8_t days = knx.paramByte(hdr + kHdrDays);
+        uint16_t mask = 0;
+        if (days & 0x80) mask |= HCL::WeekdayMaskBits::Monday;
+        if (days & 0x40) mask |= HCL::WeekdayMaskBits::Tuesday;
+        if (days & 0x20) mask |= HCL::WeekdayMaskBits::Wednesday;
+        if (days & 0x10) mask |= HCL::WeekdayMaskBits::Thursday;
+        if (days & 0x08) mask |= HCL::WeekdayMaskBits::Friday;
+        if (days & 0x04) mask |= HCL::WeekdayMaskBits::Saturday;
+        if (days & 0x02) mask |= HCL::WeekdayMaskBits::Sunday;
+        if (days & 0x01) mask |= HCL::WeekdayMaskBits::Vacation;
+        if (knx.paramByte(hdr + kHdrDayFei) & LMG_CHP1_DayFeiMask) mask |= HCL::WeekdayMaskBits::Holiday;
+
+        switch ((knx.paramByte(hdr + kHdrSeason) & LMG_CHP1_SeasonFilterMask) >> 5)
+        {
+            case 1: mask |= HCL::WeekdayMaskBits::Summer; break;
+            case 2: mask |= HCL::WeekdayMaskBits::Winter; break;
+            case 3: mask |= HCL::WeekdayMaskBits::Fallback; break;
+            default: break; // 0 = both seasons, no extra bit
+        }
+        pr.weekdayMask = mask;
+
+        uint8_t cnt = knx.paramByte(hdr + kHdrSpCount);
+        if (cnt > HCL::ProfileV2::MAX_SETPOINTS) cnt = HCL::ProfileV2::MAX_SETPOINTS;
+        pr.spCount = cnt;
+
+        for (uint8_t s = 0; s < HCL::ProfileV2::MAX_SETPOINTS; ++s)
+        {
+            HCL::SetpointV2& sp = pr.sps[s];
+            const uint16_t b = LMG_ParamCalcIndex(kSpBase + p * kSpProfStride + s * kSpStride);
+
+            sp.active           = (knx.paramByte(b) & LMG_CHP1_SP1_ActiveMask) != 0;
+            sp.anchorType       = static_cast<HCL::AnchorType>(knx.paramByte(b + kSpAnchor));
+            sp.hour             = knx.paramByte(b + kSpHour);
+            sp.minute           = knx.paramByte(b + kSpMinute);
+            sp.offsetMinutes    = (int16_t)knx.paramWord(b + kSpOffset);
+            sp.clampMode        = static_cast<HCL::ClampMode>(knx.paramByte(b + kSpClampMd));
+            sp.clampHour        = knx.paramByte(b + kSpClampH);
+            sp.clampMinute      = knx.paramByte(b + kSpClampM);
+            sp.kelvin           = knx.paramWord(b + kSpKelvin);
+            sp.brightnessFine   = HCL::percentToFine(static_cast<float>(knx.paramFloat(b + kSpBright, Float_Enc_IEEE754Single)));
+            sp.brightness       = HCL::fineToPercent(sp.brightnessFine);
+            sp.extColorTempMode = static_cast<HCL::ExtColorTempMode>(knx.paramByte(b + kSpExtMode));
+            sp.extMixPercent    = knx.paramByte(b + kSpExtMix);
+        }
+    }
 }
+
 
 #undef LMG_LOAD_PROFILE
 #undef LMG_LOAD_SP
