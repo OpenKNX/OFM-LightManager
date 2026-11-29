@@ -88,7 +88,7 @@
                 <TypeTime SizeInBit="16" Unit="Minutes" minInclusive="0" maxInclusive="1439" UIHint="Time_hhmm" />
               </ParameterType>
               <ParameterType Id="%AID%_PT-LMGHCLKelvin" Name="LMGHCLKelvin">
-                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="2000" maxInclusive="6500" />
+                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="1000" maxInclusive="20000" />
               </ParameterType>
               <ParameterType Id="%AID%_PT-LMGHCLBrightnessPercent" Name="LMGHCLBrightnessPercent">
                 <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="100" />

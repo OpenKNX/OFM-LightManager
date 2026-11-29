@@ -696,7 +696,7 @@ Jeder Stützpunkt (SetpointV2) trägt:
 - **AnchorType**: `FixedTime`, `Sunrise±`, `Sunset±`, `CivilDawn±`, `CivilDusk±`, `SolarNoon±`
 - **AnchorOffsetMin** (–720…+720 min)
 - **ClampMode**: Frei / Nicht vor / Nicht nach / Festklemmen
-- Kelvin (1500–10000) und Brightness (0–100 %)
+- Kelvin (1000–20000) und Brightness (0–100 %)
 - Per-SP **ExtColorTempMode** (Off / Always / OnlyGreater / OnlySmaller) und **ExtMixPercent**
 
 Anker werden in `tickAstro()` aus dem aktuellen Sonnenstand aufgelöst; ein DST-Cache vermeidet Re-Resolves außerhalb von Datums-/DST-Wechseln.
@@ -757,7 +757,7 @@ Globaler und Per-Kanal-Fallback laufen **unabhängig** auf ihren jeweiligen Lock
 Per-Kanal überschreib- oder fallback-bare Werte aus externen Quellen:
 
 **Farbtemperatur** (`ExtColorTempSource` = Aus / Override / Fallback):
-- `ExtColorTempDpt = 2B Kelvin` → **K18 ExtColorTempKelvin** (DPT 7.600), Bereich 1500…10000 K.
+- `ExtColorTempDpt = 2B Kelvin` → **K18 ExtColorTempKelvin** (DPT 7.600), Bereich 1000…20000 K.
 - `ExtColorTempDpt = 1B Skalar` → **K19 ExtColorTempScalar** (DPT 5.001, 0…255), mit Skalierung `k = ExtKelvinMin + scalar * (ExtKelvinMax − ExtKelvinMin) / 255` (Defaults 2700 / 6500 K).
 
 **Helligkeit** (`ExtBrightnessSource` = Aus / Override / Fallback):

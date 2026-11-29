@@ -9,7 +9,7 @@ namespace HCL {
  */
 struct Setpoint {
     uint16_t timeMinutes;  // Time of day in minutes since midnight (0-1439)
-    uint16_t kelvin;       // Color temperature in Kelvin (2000-6500)
+    uint16_t kelvin;       // Color temperature in Kelvin (1000-20000)
     uint8_t brightness;    // Brightness in percent (0-100)
     
     /**
@@ -27,7 +27,7 @@ struct Setpoint {
      * @brief Check if setpoint is valid
      */
     bool isValid() const {
-        return timeMinutes < 1440 && kelvin >= 2000 && kelvin <= 6500 && brightness <= 100;
+        return timeMinutes < 1440 && kelvin >= 1000 && kelvin <= 20000 && brightness <= 100;
     }
 };
 

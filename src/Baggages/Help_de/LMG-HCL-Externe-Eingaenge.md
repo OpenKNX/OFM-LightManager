@@ -3,7 +3,7 @@
 Per-Kanal überschreib- oder fallback-bare Werte aus externen Quellen:
 
 **Farbtemperatur** (`ExtColorTempSource` = Aus / Override / Fallback):
-- `ExtColorTempDpt = 2B Kelvin` → **K18 ExtColorTempKelvin** (DPT 7.600), Bereich 1500…10000 K.
+- `ExtColorTempDpt = 2B Kelvin` → **K18 ExtColorTempKelvin** (DPT 7.600), Bereich 1000…20000 K.
 - `ExtColorTempDpt = 1B Skalar` → **K19 ExtColorTempScalar** (DPT 5.001, 0…255), mit Skalierung `k = ExtKelvinMin + scalar * (ExtKelvinMax − ExtKelvinMin) / 255` (Defaults 2700 / 6500 K).
 
 **Helligkeit** (`ExtBrightnessSource` = Aus / Override / Fallback):

@@ -569,8 +569,8 @@ uint16_t LightManagerChannel::getEffectiveColorTemp(uint16_t interpolated,
     const uint32_t result = (static_cast<uint32_t>(interpolated) * (100U - mix)
                               + static_cast<uint32_t>(extK) * mix) / 100U;
     uint32_t clamped = result;
-    if (clamped < 1500U)  clamped = 1500U;
-    if (clamped > 10000U) clamped = 10000U;
+    if (clamped < 1000U)  clamped = 1000U;
+    if (clamped > 20000U) clamped = 20000U;
     return static_cast<uint16_t>(clamped);
 }
 
@@ -743,8 +743,8 @@ bool LightManagerChannel::processChannelKo(GroupObject& ko, uint16_t channelKoIn
             // ExtColorTempDpt: 0=2B Kelvin, 1=1B Skalar
             if (ParamLMG_CHExtColorTempDpt != 0) return true;
             uint16_t k = ko.value(Dpt(7, 600));
-            if (k < 1500)  k = 1500;
-            if (k > 10000) k = 10000;
+            if (k < 1000)  k = 1000;
+            if (k > 20000) k = 20000;
             _extKelvinValue        = k;
             _extKelvinLastUpdateMs = millis();
             return true;
@@ -762,8 +762,8 @@ bool LightManagerChannel::processChannelKo(GroupObject& ko, uint16_t channelKoIn
             if (kMax < kMin) { const uint16_t tmp = kMin; kMin = kMax; kMax = tmp; }
             uint32_t k = static_cast<uint32_t>(kMin)
                        + (static_cast<uint32_t>(scalar) * (kMax - kMin)) / 255U;
-            if (k < 1500)  k = 1500;
-            if (k > 10000) k = 10000;
+            if (k < 1000)  k = 1000;
+            if (k > 20000) k = 20000;
             _extKelvinValue        = static_cast<uint16_t>(k);
             _extKelvinLastUpdateMs = millis();
             return true;

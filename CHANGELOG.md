@@ -6,6 +6,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 > **Hinweis (Build):** Die Bibliothek heißt jetzt `OFM-LightManager` statt `OFM-LightManagerModule`, passend zum Ordnernamen. Der OpenKNX-Build sucht den Git-Hash jedes Moduls unter `lib/<Bibliotheksname>`; mit dem alten Namen schlug der Linux-Build fehl, und Windows-Builds ließen den Hash in `versions.h` weg. Projekte, die die Bibliothek über den Namen einbinden, müssen ihn anpassen. Das Versions-Makro heißt jetzt `MODULE_LightManager_Version`.
 
+* feat(hcl): Farbtemperatur-Bereich auf 1000–20000 K erweitert. Bisher erlaubte die ETS nur 2000–6500 K, die Firmware begrenzte auf 1500–10000 K und die Kontext-Hilfe nannte 1500–10000 K. Jetzt gilt überall 1000–20000 K: Stützpunkte, „Skalar 0/255 = Kelvin“, externe Farbtemperatur (K18/K19) und Mischung. Bestehende Konfigurationen bleiben gültig, das Speicherlayout ist unverändert. Ausgabemodule begrenzen weiterhin auf den Bereich ihrer Leuchten (Hue: 2000–6500 K).
+
 ## [0.4.0] - 2026-09-18 — Kanalauswahl
 
 > **Breaking (Kanalauswahl):** Die Lichtmanager werden nicht mehr über „Verfügbare Kanäle" freigeschaltet, sondern einzeln im neuen Tab **Kanalauswahl**. Nach dem ETS-Update sind alle Lichtmanager deaktiviert und müssen dort wieder aktiviert werden; die Einstellungen der Kanäle bleiben erhalten.

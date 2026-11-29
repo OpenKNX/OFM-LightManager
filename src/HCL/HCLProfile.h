@@ -27,7 +27,7 @@ namespace HCL {
 //   clampMode         1 B   HCL::ClampMode (Disabled/NotBefore/NotAfter)
 //   clampHour         1 B   0..23   (gültig bei clampMode ≠ Disabled)
 //   clampMinute       1 B   0..59   (gültig bei clampMode ≠ Disabled)
-//   kelvin            2 B   1500..10000 K
+//   kelvin            2 B   1000..20000 K
 //   brightness        1 B   0..100 %
 //   extColorTempMode  1 B   HCL::ExtColorTempMode (Off/Always/Greater/Smaller)
 //   extMixPercent     1 B   0..100 % (gültig wenn extColorTempMode ≠ Off)
@@ -124,7 +124,7 @@ namespace WeekdayMaskBits {
 // =============================================================================
 struct ResolvedSetpoint {
     uint16_t         timeMinutes;        // 0..1439, sortiert
-    uint16_t         kelvin;              // 1500..10000 K
+    uint16_t         kelvin;              // 1000..20000 K
     uint8_t          brightness;          // 0..100 %
     ExtColorTempMode extColorTempMode;
     uint8_t          extMixPercent;

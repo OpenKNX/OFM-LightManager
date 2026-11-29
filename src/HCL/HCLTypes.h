@@ -7,7 +7,7 @@ namespace HCL {
 // -----------------------------------------------------------------------------
 // Sentinels (F11) — uint16 0 / uint8 0xFF markieren "Achse nicht valide"
 // im Per-Kanal Cache _lastKelvin/_lastBrightness sowie in onLightManagerPartial.
-// 0 K liegt außerhalb des sinnvollen Range 1500..10000 K → kollisionsfrei.
+// 0 K liegt außerhalb des sinnvollen Range 1000..20000 K → kollisionsfrei.
 // 0xFF % liegt außerhalb 0..100 % → kollisionsfrei.
 // -----------------------------------------------------------------------------
 constexpr uint16_t kInvalidKelvin = 0;
