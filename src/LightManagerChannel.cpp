@@ -1063,7 +1063,56 @@ namespace
     static_assert(kSpProfStride == kSpStride * HCL::ProfileV2::MAX_SETPOINTS,
                   "profile setpoint block must hold exactly MAX_SETPOINTS entries");
     static_assert(LMG_CHP1_ActiveMask == 0x80 && LMG_CHP1_SP1_ActiveMask == 0x80, "active bit position");
+
+    // The loop reads every profile with the masks and offsets of profile 1, setpoint 1.
+    static_assert(LMG_CHP1_DayDi == LMG_CHP1_DayMo && LMG_CHP1_DayMi == LMG_CHP1_DayMo &&
+                  LMG_CHP1_DayDo == LMG_CHP1_DayMo && LMG_CHP1_DayFr == LMG_CHP1_DayMo &&
+                  LMG_CHP1_DaySa == LMG_CHP1_DayMo && LMG_CHP1_DaySo == LMG_CHP1_DayMo &&
+                  LMG_CHP1_DayUrl == LMG_CHP1_DayMo, "Monday..Vacation in one byte");
+    static_assert(LMG_CHP4_Name - LMG_CHP1_Name == 3 * kHdrStride && LMG_CHP4_DayMo - LMG_CHP1_DayMo == 3 * kHdrStride &&
+                  LMG_CHP4_DayFei - LMG_CHP1_DayFei == 3 * kHdrStride &&
+                  LMG_CHP4_SeasonFilter - LMG_CHP1_SeasonFilter == 3 * kHdrStride &&
+                  LMG_CHP4_SPCount - LMG_CHP1_SPCount == 3 * kHdrStride, "profile 4 header fields");
+    static_assert(LMG_CHP4_ActiveMask == LMG_CHP1_ActiveMask && LMG_CHP4_DayUrlMask == LMG_CHP1_DayUrlMask &&
+                  LMG_CHP4_DayFeiMask == LMG_CHP1_DayFeiMask && LMG_CHP4_SeasonFilterMask == LMG_CHP1_SeasonFilterMask &&
+                  LMG_CHP4_SeasonFilterShift == LMG_CHP1_SeasonFilterShift, "profile 4 header bits");
+    static_assert(LMG_CHP4_DayDi == LMG_CHP4_DayMo && LMG_CHP4_DayUrl == LMG_CHP4_DayMo &&
+                  LMG_CHP4_DayMoMask == LMG_CHP1_DayMoMask && LMG_CHP4_DayDiMask == LMG_CHP1_DayDiMask &&
+                  LMG_CHP4_DayMiMask == LMG_CHP1_DayMiMask && LMG_CHP4_DayDoMask == LMG_CHP1_DayDoMask &&
+                  LMG_CHP4_DayFrMask == LMG_CHP1_DayFrMask && LMG_CHP4_DaySaMask == LMG_CHP1_DaySaMask &&
+                  LMG_CHP4_DaySoMask == LMG_CHP1_DaySoMask && LMG_CHP4_NameLength == LMG_CHP1_NameLength,
+                  "profile 4 day bits and name length");
+    static_assert(LMG_CHP4_SP10_Active == kSpBase + 3 * kSpProfStride + 9 * kSpStride &&
+                  LMG_CHP4_SP10_ActiveMask == LMG_CHP1_SP1_ActiveMask &&
+                  LMG_CHP4_SP10_AnchorType - LMG_CHP4_SP10_Active == kSpAnchor &&
+                  LMG_CHP4_SP10_Hour - LMG_CHP4_SP10_Active == kSpHour &&
+                  LMG_CHP4_SP10_Minute - LMG_CHP4_SP10_Active == kSpMinute &&
+                  LMG_CHP4_SP10_OffsetMinutes - LMG_CHP4_SP10_Active == kSpOffset &&
+                  LMG_CHP4_SP10_ClampMode - LMG_CHP4_SP10_Active == kSpClampMd &&
+                  LMG_CHP4_SP10_ClampHour - LMG_CHP4_SP10_Active == kSpClampH &&
+                  LMG_CHP4_SP10_ClampMinute - LMG_CHP4_SP10_Active == kSpClampM &&
+                  LMG_CHP4_SP10_Kelvin - LMG_CHP4_SP10_Active == kSpKelvin &&
+                  LMG_CHP4_SP10_Brightness - LMG_CHP4_SP10_Active == kSpBright &&
+                  LMG_CHP4_SP10_ExtColorTempMode - LMG_CHP4_SP10_Active == kSpExtMode &&
+                  LMG_CHP4_SP10_ExtMixPercent - LMG_CHP4_SP10_Active == kSpExtMix, "profile 4 setpoint 10 fields");
+    static_assert(kSpBase + 4 * kSpProfStride <= LMG_ParamBlockSize, "setpoints inside the channel block");
+
+    // Field widths the loop reads: one byte each, OffsetMinutes and Kelvin one word, Brightness a 4-byte float.
+    static_assert(kSpAnchor == 1 && kSpHour - kSpAnchor == 1 && kSpMinute - kSpHour == 1 &&
+                  kSpOffset - kSpMinute == 1 && kSpClampMd - kSpOffset == 2 && kSpClampH - kSpClampMd == 1 &&
+                  kSpClampM - kSpClampH == 1 && kSpKelvin - kSpClampM == 1 && kSpBright - kSpKelvin == 2 &&
+                  kSpExtMode - kSpBright == 4 && kSpExtMix - kSpExtMode == 1 && kSpStride - kSpExtMix == 1,
+                  "setpoint field widths");
 } // namespace
+
+// The loop reads these fields as whole bytes and handles exactly four profiles.
+#if defined(LMG_CHP1_SP1_AnchorTypeMask) || defined(LMG_CHP1_SP1_ClampModeMask) || \
+    defined(LMG_CHP1_SP1_ExtColorTempModeMask) || defined(LMG_CHP1_SPCountMask)
+    #error "LightManager setpoint field is no longer a whole byte: adapt loadProfilesV2"
+#endif
+#if defined(LMG_CHP5_Active)
+    #error "LightManager has more than four profiles: adapt loadProfilesV2 and _profilesV2"
+#endif
 
 void LightManagerChannel::loadProfilesV2()
 {
@@ -1079,20 +1128,20 @@ void LightManagerChannel::loadProfilesV2()
         std::memset(pr.name, 0, sizeof(pr.name));
         if (nm) std::strncpy(pr.name, nm, sizeof(pr.name) - 1);
 
-        // Monday..Vacation sit in one byte, MSB first; Holiday is the MSB of the next.
+        // Monday..Vacation share one byte, Holiday sits in the next.
         const uint8_t days = knx.paramByte(hdr + kHdrDays);
         uint16_t mask = 0;
-        if (days & 0x80) mask |= HCL::WeekdayMaskBits::Monday;
-        if (days & 0x40) mask |= HCL::WeekdayMaskBits::Tuesday;
-        if (days & 0x20) mask |= HCL::WeekdayMaskBits::Wednesday;
-        if (days & 0x10) mask |= HCL::WeekdayMaskBits::Thursday;
-        if (days & 0x08) mask |= HCL::WeekdayMaskBits::Friday;
-        if (days & 0x04) mask |= HCL::WeekdayMaskBits::Saturday;
-        if (days & 0x02) mask |= HCL::WeekdayMaskBits::Sunday;
-        if (days & 0x01) mask |= HCL::WeekdayMaskBits::Vacation;
+        if (days & LMG_CHP1_DayMoMask) mask |= HCL::WeekdayMaskBits::Monday;
+        if (days & LMG_CHP1_DayDiMask) mask |= HCL::WeekdayMaskBits::Tuesday;
+        if (days & LMG_CHP1_DayMiMask) mask |= HCL::WeekdayMaskBits::Wednesday;
+        if (days & LMG_CHP1_DayDoMask) mask |= HCL::WeekdayMaskBits::Thursday;
+        if (days & LMG_CHP1_DayFrMask) mask |= HCL::WeekdayMaskBits::Friday;
+        if (days & LMG_CHP1_DaySaMask) mask |= HCL::WeekdayMaskBits::Saturday;
+        if (days & LMG_CHP1_DaySoMask) mask |= HCL::WeekdayMaskBits::Sunday;
+        if (days & LMG_CHP1_DayUrlMask) mask |= HCL::WeekdayMaskBits::Vacation;
         if (knx.paramByte(hdr + kHdrDayFei) & LMG_CHP1_DayFeiMask) mask |= HCL::WeekdayMaskBits::Holiday;
 
-        switch ((knx.paramByte(hdr + kHdrSeason) & LMG_CHP1_SeasonFilterMask) >> 5)
+        switch ((knx.paramByte(hdr + kHdrSeason) & LMG_CHP1_SeasonFilterMask) >> LMG_CHP1_SeasonFilterShift)
         {
             case 1: mask |= HCL::WeekdayMaskBits::Summer; break;
             case 2: mask |= HCL::WeekdayMaskBits::Winter; break;
@@ -1126,10 +1175,6 @@ void LightManagerChannel::loadProfilesV2()
         }
     }
 }
-
-
-#undef LMG_LOAD_PROFILE
-#undef LMG_LOAD_SP
 
 // Phase 2.C: select active profile slot from day context (additive; not yet
 // consumed by engine — resolver in 2.D will read _activeProfileIndex).
