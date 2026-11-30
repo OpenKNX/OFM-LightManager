@@ -3,7 +3,6 @@
 #include "knxprod.h"
 // Phase 2.H2: OFM-LogicModule integration for vacation KO + holiday calendar.
 #include "Timer.h"
-#include <cmath>    // lroundf
 #include <cstdlib>  // std::abs (Phase 3 F1/F3 Preview-Delta)
 
 namespace
@@ -248,14 +247,13 @@ namespace
 {
 // Encode DPT 249.600 (PDT_GENERIC_06): TimePeriod(U16, 100ms) | ColourTemp(U16, K) | Brightness(U8, raw) | Mask(B8).
 // Static mask 0x07 = TimePeriod+ColourTemp+Brightness valid.
-void encodeDpt249_600(uint8_t* buf, uint16_t kelvin, uint8_t brightnessPct, uint8_t fadeSec)
+void encodeDpt249_600(uint8_t* buf, uint16_t kelvin, uint16_t brightnessFine, uint8_t fadeSec)
 {
     if (kelvin < 1000)  kelvin = 1000;
     if (kelvin > 40000) kelvin = 40000;
-    if (brightnessPct > 100) brightnessPct = 100;
 
     const uint16_t timePeriod = static_cast<uint16_t>(fadeSec) * 10;
-    const uint8_t  br8 = static_cast<uint8_t>((static_cast<uint16_t>(brightnessPct) * 255 + 50) / 100);
+    const uint8_t  br8 = HCL::fineToDpt5Raw(brightnessFine);
 
     buf[0] = static_cast<uint8_t>((timePeriod >> 8) & 0xFF);
     buf[1] = static_cast<uint8_t>(timePeriod & 0xFF);
@@ -340,14 +338,14 @@ void LightManagerChannel::pushIfChanged()
                     _currentValue.kelvin, _resolvedSetpoints[curIdx], now0);
             }
         }
-        _currentValue.brightness = getEffectiveBrightness(_currentValue.brightness, now0);
+        _currentValue.setBrightnessFine(getEffectiveBrightness(_currentValue.brightnessFine, now0));
     }
 
     // Phase 2.I.b: rate-limit toward _currentValue and write into local val.
     applySlew(millis());
     HCL::InterpolatedValue val = _currentValue;
-    val.kelvin     = _appliedKelvin;
-    val.brightness = _appliedBrightness;
+    val.kelvin = _appliedKelvin;
+    val.setBrightnessFine(_appliedBrightness);
 
     // Phase 2.K.2: Adaptive-Schicht anwenden (sofern aktiv). Der adaptierte Wert
     // ist die einzige Wahrheit fuer Bus-Send und interne Senken; das Routing
@@ -355,17 +353,22 @@ void LightManagerChannel::pushIfChanged()
     if (_master.getAdaptiveConfig().mode != HCL::AdaptiveMode::Disabled)
     {
         HCL::InterpolatedValue adapted = _master.applyAdaptiveBrightness(val, _lastTimeMinutes, millis());
-        _adaptiveBrightness = adapted.brightness;
+        _adaptiveBrightness = adapted.brightnessFine;
     }
     else
     {
         _adaptiveBrightness = _appliedBrightness;
     }
-    val.brightness = _adaptiveBrightness;
+    val.setBrightnessFine(_adaptiveBrightness);
 
     const uint32_t now = millis();
-    const bool changed = (val.kelvin != _lastPushedValue.kelvin
-                          || val.brightness != _lastPushedValue.brightness);
+    // Ohne K20 zählt nur eine Änderung, die auf K00/K08 sichtbar ist, damit kleine
+    // Schritte (0,01 %) keine zusätzlichen Telegramme auslösen.
+    const bool fineEnabled = ParamLMG_CHStatusBrightnessFineEnable;
+    const bool brightnessChanged = fineEnabled
+        ? (val.brightnessFine != _lastPushedValue.brightnessFine)
+        : (HCL::fineToDpt5Raw(val.brightnessFine) != HCL::fineToDpt5Raw(_lastPushedValue.brightnessFine));
+    const bool changed = (val.kelvin != _lastPushedValue.kelvin) || brightnessChanged;
     const uint32_t intervalMs = static_cast<uint32_t>(_updateIntervalSec) * 1000UL;
     const bool periodicDue = (_lastPushedMs == 0)
                              || (intervalMs > 0 && (now - _lastPushedMs) >= intervalMs);
@@ -397,8 +400,7 @@ void LightManagerChannel::pushIfChanged()
         uint16_t kelvinClamped = val.kelvin;
         if (kelvinClamped < 1000)  kelvinClamped = 1000;
         if (kelvinClamped > 40000) kelvinClamped = 40000;
-        uint8_t brightnessClamped = val.brightness;
-        if (brightnessClamped > 100) brightnessClamped = 100;
+        const uint16_t brightnessFine = min(val.brightnessFine, HCL::kMaxBrightnessFine);
 
         const bool send1B   = (output == 0 || output == 1 || output == 4);
         const bool send2B   = (output == 0 || output == 2 || output == 4);
@@ -406,13 +408,19 @@ void LightManagerChannel::pushIfChanged()
 
         // Phase 3 F1/L7: per-Achse zusätzlich gegen HclAxes + TimeWindow + Lock filtern.
         if (send1B && _shouldSendAxis(1) && !isBrightnessLocked())
-            knx.getGroupObject(LMG_KoCalcNumber(LMG_KoCHStatusBrightness)).value(brightnessClamped, Dpt(5, 1));
+        {
+            // Rohwert schreiben (DPT 5.010 ist gleich kodiert wie 5.001), damit ein Wert > 0 nie zu 0 gerundet wird.
+            knx.getGroupObject(LMG_KoCalcNumber(LMG_KoCHStatusBrightness)).value(HCL::fineToDpt5Raw(brightnessFine), Dpt(5, 10));
+            // K20 (DPT 8.010) ebenfalls als Rohwert: 8.001 ist gleich kodiert, die Umrechnung für 8.010 schneidet ab.
+            if (fineEnabled)
+                knx.getGroupObject(LMG_KoCalcNumber(LMG_KoCHStatusBrightnessFine)).value(static_cast<int16_t>(brightnessFine), Dpt(8, 1));
+        }
         if (send2B && _shouldSendAxis(0) && !isColorLocked())
             knx.getGroupObject(LMG_KoCalcNumber(LMG_KoCHStatusColorTemp)).value(kelvinClamped, Dpt(7, 600));
         if (sendCombi)
         {
             uint8_t buf[6];
-            encodeDpt249_600(buf, kelvinClamped, brightnessClamped, _fadeDurationSec);
+            encodeDpt249_600(buf, kelvinClamped, brightnessFine, _fadeDurationSec);
             GroupObject& go = knx.getGroupObject(LMG_KoCalcNumber(LMG_KoCHStatusCombined));
             uint8_t* ref = go.valueRef();
             if (ref != nullptr)
@@ -452,7 +460,7 @@ bool LightManagerChannel::_shouldSendAxis(uint8_t axis) const
 }
 
 bool LightManagerChannel::_getNextSetpoint(uint16_t nowMin, uint16_t& outK,
-                                           uint8_t& outB, uint16_t& outMinutesUntil) const
+                                           uint16_t& outB, uint16_t& outMinutesUntil) const
 {
     if (_resolvedCount == 0) { outMinutesUntil = 0xFFFF; return false; }
 
@@ -462,14 +470,14 @@ bool LightManagerChannel::_getNextSetpoint(uint16_t nowMin, uint16_t& outK,
         if (_resolvedSetpoints[i].timeMinutes > nowMin)
         {
             outK = _resolvedSetpoints[i].kelvin;
-            outB = _resolvedSetpoints[i].brightness;
+            outB = _resolvedSetpoints[i].brightnessFine;
             outMinutesUntil = static_cast<uint16_t>(_resolvedSetpoints[i].timeMinutes - nowMin);
             return true;
         }
     }
     // Wrap: erster SP morgen.
     outK = _resolvedSetpoints[0].kelvin;
-    outB = _resolvedSetpoints[0].brightness;
+    outB = _resolvedSetpoints[0].brightnessFine;
     outMinutesUntil = static_cast<uint16_t>(1440u - nowMin + _resolvedSetpoints[0].timeMinutes);
     return true;
 }
@@ -578,8 +586,8 @@ uint16_t LightManagerChannel::getEffectiveColorTemp(uint16_t interpolated,
 // Punkt 6 (F12): Externe Helligkeits-Quelle einrechnen.
 // Override/Fallback verhalten sich hier identisch: solange frisch ersetzt
 // die externe Quelle den interpolierten Wert vollstaendig.
-uint8_t LightManagerChannel::getEffectiveBrightness(uint8_t interpolated,
-                                                    uint32_t nowMs) const
+uint16_t LightManagerChannel::getEffectiveBrightness(uint16_t interpolated,
+                                                     uint32_t nowMs) const
 {
     const uint8_t src = ParamLMG_CHExtBrightnessSource;
     if (src == 0) return interpolated;
@@ -592,7 +600,7 @@ uint8_t LightManagerChannel::getEffectiveBrightness(uint8_t interpolated,
 
     uint8_t v = _extBrightnessValue;
     if (v > 100) v = 100;
-    return v;
+    return static_cast<uint16_t>(v * 100);
 }
 
 void LightManagerChannel::_publishPreviewAndProgress()
@@ -605,7 +613,7 @@ void LightManagerChannel::_publishPreviewAndProgress()
     // K11/K12/K13: Vorausschau (PreviewEnable + axes-Gate).
     if (ParamLMG_CHPreviewEnable && _shouldSendAxis(2))
     {
-        uint16_t nk = 0; uint8_t nb = 0; uint16_t nmin = 0;
+        uint16_t nk = 0; uint16_t nb = 0; uint16_t nmin = 0;
         if (_getNextSetpoint(nowMin, nk, nb, nmin))
         {
             // K11 PreviewMinutes (DPT 7-6, Δ ≥ 1 Minute).
@@ -625,14 +633,14 @@ void LightManagerChannel::_publishPreviewAndProgress()
                     _lastPushedPreviewKelvin = nk;
                 }
             }
-            // K13 PreviewBrightness (DPT 5-1, Δ ≥ 1 %, nur wenn Brightness-Achse aktiv & nicht gesperrt).
+            // K13 PreviewBrightness (DPT 5-1 als Rohwert, bei Änderung, nur wenn Brightness-Achse aktiv & nicht gesperrt).
             if (_shouldSendAxis(1) && !isBrightnessLocked())
             {
-                if (_lastPushedPreviewBrightness < 0
-                    || std::abs(static_cast<int32_t>(nb) - _lastPushedPreviewBrightness) >= 1)
+                const uint8_t nbRaw = HCL::fineToDpt5Raw(nb);
+                if (_lastPushedPreviewBrightness != nbRaw)
                 {
-                    knx.getGroupObject(LMG_KoCalcNumber(LMG_KoCHPreviewBrightness)).value(nb, Dpt(5, 1));
-                    _lastPushedPreviewBrightness = static_cast<int16_t>(nb);
+                    knx.getGroupObject(LMG_KoCalcNumber(LMG_KoCHPreviewBrightness)).value(nbRaw, Dpt(5, 10));
+                    _lastPushedPreviewBrightness = nbRaw;
                 }
             }
         }
@@ -970,9 +978,14 @@ void LightManagerChannel::publishAdaptiveActive()
 
 uint8_t LightManagerChannel::effectiveBrightness() const
 {
+    return HCL::fineToPercent(effectiveBrightnessFine());
+}
+
+uint16_t LightManagerChannel::effectiveBrightnessFine() const
+{
     // Phase 2.K.2: interne Senken (Hue) lesen den adaptierten Wert, sofern die
     // Adaptive-Schicht ihn berechnet hat; sonst den reinen HCL-Slew-Wert.
-    if (_adaptiveBrightness != 0xFF)
+    if (_adaptiveBrightness != HCL::kInvalidBrightnessFine)
         return _adaptiveBrightness;
     return _appliedBrightness;
 }
@@ -1017,7 +1030,8 @@ void LightManagerChannel::restoreSummerFromMask(uint16_t mask)
         sp.clampHour        = ParamLMG_CHP##P##_SP##S##_ClampHour;                                         \
         sp.clampMinute      = ParamLMG_CHP##P##_SP##S##_ClampMinute;                                       \
         sp.kelvin           = ParamLMG_CHP##P##_SP##S##_Kelvin;                                            \
-        sp.brightness       = static_cast<uint8_t>(lroundf(ParamLMG_CHP##P##_SP##S##_Brightness)); \
+        sp.brightnessFine   = HCL::percentToFine(ParamLMG_CHP##P##_SP##S##_Brightness);                    \
+        sp.brightness       = HCL::fineToPercent(sp.brightnessFine);                                       \
         sp.extColorTempMode = static_cast<HCL::ExtColorTempMode>(ParamLMG_CHP##P##_SP##S##_ExtColorTempMode); \
         sp.extMixPercent    = ParamLMG_CHP##P##_SP##S##_ExtMixPercent;                                     \
     } while (0)
@@ -1110,8 +1124,8 @@ void LightManagerChannel::computeCurrentValueFromResolved(uint16_t minuteOfDay)
 
     if (_resolvedCount == 1)
     {
-        _currentValue.kelvin     = _resolvedSetpoints[0].kelvin;
-        _currentValue.brightness = _resolvedSetpoints[0].brightness;
+        _currentValue.kelvin = _resolvedSetpoints[0].kelvin;
+        _currentValue.setBrightnessFine(_resolvedSetpoints[0].brightnessFine);
         return;
     }
 
@@ -1153,19 +1167,19 @@ void LightManagerChannel::computeCurrentValueFromResolved(uint16_t minuteOfDay)
     const int32_t span = nextMin - prevMin;
     if (span <= 0)
     {
-        _currentValue.kelvin     = _resolvedSetpoints[prevIdx].kelvin;
-        _currentValue.brightness = _resolvedSetpoints[prevIdx].brightness;
+        _currentValue.kelvin = _resolvedSetpoints[prevIdx].kelvin;
+        _currentValue.setBrightnessFine(_resolvedSetpoints[prevIdx].brightnessFine);
         return;
     }
 
     const int32_t t  = static_cast<int32_t>(minuteOfDay) - prevMin;
     const int32_t pk = _resolvedSetpoints[prevIdx].kelvin;
     const int32_t nk = _resolvedSetpoints[nextIdx].kelvin;
-    const int32_t pb = _resolvedSetpoints[prevIdx].brightness;
-    const int32_t nb = _resolvedSetpoints[nextIdx].brightness;
+    const int32_t pb = _resolvedSetpoints[prevIdx].brightnessFine;
+    const int32_t nb = _resolvedSetpoints[nextIdx].brightnessFine;
 
-    _currentValue.kelvin     = static_cast<uint16_t>(pk + (nk - pk) * t / span);
-    _currentValue.brightness = static_cast<uint8_t> (pb + (nb - pb) * t / span);
+    _currentValue.kelvin = static_cast<uint16_t>(pk + (nk - pk) * t / span);
+    _currentValue.setBrightnessFine(static_cast<uint16_t>(pb + (nb - pb) * t / span));
 }
 
 // Phase 2.I.b: rate-limit applied output toward _currentValue target.
@@ -1177,12 +1191,12 @@ void LightManagerChannel::computeCurrentValueFromResolved(uint16_t minuteOfDay)
 void LightManagerChannel::applySlew(uint32_t nowMs)
 {
     const uint16_t targetK = _currentValue.kelvin;
-    const uint8_t  targetB = _currentValue.brightness;
+    const uint16_t targetB = _currentValue.brightnessFine;
 
     const bool snap = (_lastSlewProfileIdx == -2)
                       || (_lastSlewProfileIdx != _activeProfileIndex)
                       || (_appliedKelvin == 0xFFFF)
-                      || (_appliedBrightness == 0xFF);
+                      || (_appliedBrightness == HCL::kInvalidBrightnessFine);
 
     if (snap)
     {
@@ -1227,7 +1241,9 @@ void LightManagerChannel::applySlew(uint32_t nowMs)
         }
     }
 
-    // Brightness axis (%/min).
+    // Brightness axis (%/min). Schrittweite in ganzen Prozent (mindestens 1 %), weil
+    // diese Funktion in jedem loop() läuft: Feinere Schritte würden die Rampe
+    // verlangsamen und den Bus mit Telegrammen fluten.
     const uint8_t slewB = ParamLMG_CHSlewRateBrightness;
     if (slewB == 0)
     {
@@ -1237,16 +1253,17 @@ void LightManagerChannel::applySlew(uint32_t nowMs)
     {
         uint32_t maxStep = (static_cast<uint32_t>(slewB) * deltaMs) / 60000UL;
         if (maxStep == 0) maxStep = 1;
+        maxStep *= 100; // Prozent -> 0,01 %
         if (_appliedBrightness < targetB)
         {
             const uint32_t next = static_cast<uint32_t>(_appliedBrightness) + maxStep;
-            _appliedBrightness = static_cast<uint8_t>(next < targetB ? next : targetB);
+            _appliedBrightness = static_cast<uint16_t>(next < targetB ? next : targetB);
         }
         else
         {
             const uint32_t cur = _appliedBrightness;
             const uint32_t next = (cur > maxStep) ? (cur - maxStep) : 0;
-            _appliedBrightness = static_cast<uint8_t>(next > targetB ? next : targetB);
+            _appliedBrightness = static_cast<uint16_t>(next > targetB ? next : targetB);
         }
     }
 }

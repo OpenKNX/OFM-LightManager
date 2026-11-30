@@ -121,7 +121,7 @@ private:
     float _ambientLux = 0.0f;
     bool _isDaytime = true;
     uint32_t _lastLuxReceiveMs = 0;
-    uint8_t _lastSentBrightness = 255; // 255 = noch kein Wert gesendet
+    uint16_t _lastSentBrightness = kInvalidBrightnessFine; // 0,01-%-Schritte; kInvalidBrightnessFine = noch kein Wert gesendet
     float _luxFilterBuffer[3] = {0.0f, 0.0f, 0.0f};
     uint8_t _luxFilterIndex = 0;
 

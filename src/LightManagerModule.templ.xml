@@ -1814,6 +1814,10 @@
               <Parameter Id="%AID%_P-%TT%%CC%720" Name="CH%C%P4_SP10_ExtMixPercent" ParameterType="%AID%_PT-LMGHCLBrightnessPercent" Text="Profil 4 SP10 ExtMixPercent" Value="0" SuffixText=" %">
                 <Memory CodeSegment="%MID%" Offset="998" BitOffset="0" />
               </Parameter>
+              <!-- Optionen am Blockende: Offset 999, Bit 0 = StatusBrightnessFineEnable -->
+              <Parameter Id="%AID%_P-%TT%%CC%803" Name="CH%C%StatusBrightnessFineEnable" ParameterType="%AID%_PT-CheckBox" Text="Helligkeit zusätzlich in 0,01-%-Schritten senden (DPT 8.010)" Value="0">
+                <Memory CodeSegment="%MID%" Offset="999" BitOffset="0" />
+              </Parameter>
 
             </Parameters>
             <ParameterRefs>
@@ -2415,6 +2419,7 @@
               <ParameterRef Id="%AID%_P-%TT%%CC%720_R-%TT%%CC%72001" RefId="%AID%_P-%TT%%CC%720" />
               <!-- Phase 2.I.b: per-channel Brightness Slew Rate (%/min). -->
               <ParameterRef Id="%AID%_P-%TT%%CC%800_R-%TT%%CC%80001" RefId="%AID%_P-%TT%%CC%800" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%803_R-%TT%%CC%80301" RefId="%AID%_P-%TT%%CC%803" />
 
             </ParameterRefs>
             <ParameterCalculations>
@@ -2453,7 +2458,7 @@
               <ComObject Id="%AID%_O-%TT%%CC%108" Number="%K17%" Name="CH%C%ExtBrightnessLux"     Text="LM %C%: Externe Helligkeit (Lux)"          FunctionText="LM %C%: Eingang Externe Helligkeit (Lux)"  ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-4" />
               <ComObject Id="%AID%_O-%TT%%CC%109" Number="%K18%" Name="CH%C%ExtColorTempKelvin"   Text="LM %C%: Externe Farbtemperatur (Kelvin)"   FunctionText="LM %C%: Eingang Externe Farbtemperatur (Kelvin)" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-7-600" />
               <ComObject Id="%AID%_O-%TT%%CC%110" Number="%K19%" Name="CH%C%ExtColorTempScalar"   Text="LM %C%: Externe Farbtemperatur (Skalar)"   FunctionText="LM %C%: Eingang Externe Farbtemperatur (Skalar)" ObjectSize="1 Byte"  ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-6" />
-              <ComObject Id="%AID%_O-%TT%%CC%111" Number="%K20%" Name="CH%C%Reserve1"             Text="reserved"                                  FunctionText="reserved"                                 ObjectSize="1 Bit"   ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Disabled" TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-1" />
+              <ComObject Id="%AID%_O-%TT%%CC%111" Number="%K20%" Name="CH%C%StatusBrightnessFine" Text="LM %C%: Status-Soll-Helligkeit (0,01 %)" FunctionText="LM %C%: Ausgang, Prozent (0,01 %)" ObjectSize="2 Bytes" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-8-10" />
               <ComObject Id="%AID%_O-%TT%%CC%112" Number="%K21%" Name="CH%C%Reserve2"             Text="reserved"                                  FunctionText="reserved"                                 ObjectSize="1 Bit"   ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Disabled" TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-1" />
             </ComObjectTable>
             <ComObjectRefs>
@@ -2477,6 +2482,7 @@
               <ComObjectRef Id="%AID%_O-%TT%%CC%108_R-%TT%%CC%10801" RefId="%AID%_O-%TT%%CC%108" Text="{{0:LM %C%}}: Externe Helligkeit (Lux)"       TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%109_R-%TT%%CC%10901" RefId="%AID%_O-%TT%%CC%109" Text="{{0:LM %C%}}: Externe Farbtemperatur (Kelvin)" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%110_R-%TT%%CC%11001" RefId="%AID%_O-%TT%%CC%110" Text="{{0:LM %C%}}: Externe Farbtemperatur (Skalar)" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%111_R-%TT%%CC%11101" RefId="%AID%_O-%TT%%CC%111" Text="{{0:LM %C%}}: Status-Soll-Helligkeit (0,01 %)" TextParameterRefId="%AID%_P-%TT%%CC%025_R-%TT%%CC%02501" />
             </ComObjectRefs>
           </Static>
           <Dynamic>
@@ -2533,12 +2539,22 @@
                                                   <choose ParamRefId="%AID%_P-%TT%%CC%098_R-%TT%%CC%09801">
                                                     <when test="1">
                                                       <ParameterRefRef RefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901" IndentLevel="3" HelpContext="LMG-HCL-Kanal-Ausgabe-Datentyp" />
+                                                      <choose ParamRefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901">
+                                                        <when test="0 1 4">
+                                                          <ParameterRefRef RefId="%AID%_P-%TT%%CC%803_R-%TT%%CC%80301" IndentLevel="4" HelpContext="LMG-HCL-Kanal-Ausgabe-Fein" />
+                                                        </when>
+                                                      </choose>
                                                     </when>
                                                   </choose>
                                                 </when>
                                                 <when test="1">
                                                   <!-- Extern: Status wird immer auf KNX gesendet → Status-KO-Ausgabe immer sichtbar -->
                                                   <ParameterRefRef RefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901" IndentLevel="2" HelpContext="LMG-HCL-Kanal-Ausgabe-Datentyp" />
+                                                  <choose ParamRefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901">
+                                                    <when test="0 1 4">
+                                                      <ParameterRefRef RefId="%AID%_P-%TT%%CC%803_R-%TT%%CC%80301" IndentLevel="3" HelpContext="LMG-HCL-Kanal-Ausgabe-Fein" />
+                                                    </when>
+                                                  </choose>
                                                 </when>
                                               </choose>
                                             </when>
@@ -2757,12 +2773,23 @@
                                                              OR (IntegrationMode = Intern=0 AND BusStatusEnable=1).
                                                K00 (StatusBrightness)   : StatusKoOutput in {0,1,4}
                                                K01 (StatusColorTemp)    : StatusKoOutput in {0,2,4}
-                                               K08 (StatusCombined 249) : StatusKoOutput in {3,4} -->
+                                               K08 (StatusCombined 249) : StatusKoOutput in {3,4}
+                                               K20 (StatusBrightnessFine): wie K00 und StatusBrightnessFineEnable=1 -->
                                           <choose ParamRefId="%AID%_P-%TT%%CC%200_R-%TT%%CC%20001">
                                             <when test="!=3">
                                               <choose ParamRefId="%AID%_P-%TT%%CC%089_R-%TT%%CC%08901">
                                                 <when test="!=0">
                                                   <!-- Extern (1) oder Intern+Extern (2): busSendActive=true unbedingt -->
+                                                  <!-- K20 (StatusBrightnessFine): wie K00, zusätzlich StatusBrightnessFineEnable = 1 -->
+                                                  <choose ParamRefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901">
+                                                    <when test="0 1 4">
+                                                      <choose ParamRefId="%AID%_P-%TT%%CC%803_R-%TT%%CC%80301">
+                                                        <when test="1">
+                                                          <ComObjectRefRef RefId="%AID%_O-%TT%%CC%111_R-%TT%%CC%11101" />
+                                                        </when>
+                                                      </choose>
+                                                    </when>
+                                                  </choose>
                                                   <choose ParamRefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901">
                                                     <when test="0">
                                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%000_R-%TT%%CC%00001" />
@@ -2788,6 +2815,16 @@
                                                   <!-- Intern: nur wenn BusStatusEnable=1 -->
                                                   <choose ParamRefId="%AID%_P-%TT%%CC%098_R-%TT%%CC%09801">
                                                     <when test="1">
+                                                      <!-- K20 (StatusBrightnessFine): wie K00, zusätzlich StatusBrightnessFineEnable = 1 -->
+                                                      <choose ParamRefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901">
+                                                        <when test="0 1 4">
+                                                          <choose ParamRefId="%AID%_P-%TT%%CC%803_R-%TT%%CC%80301">
+                                                            <when test="1">
+                                                              <ComObjectRefRef RefId="%AID%_O-%TT%%CC%111_R-%TT%%CC%11101" />
+                                                            </when>
+                                                          </choose>
+                                                        </when>
+                                                      </choose>
                                                       <choose ParamRefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901">
                                                         <when test="0">
                                                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%000_R-%TT%%CC%00001" />

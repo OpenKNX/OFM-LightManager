@@ -26,7 +26,7 @@
  *         && !HCL::masterManager.isMasterApplyBlocked(selectedMaster))
  *   {
  *       const auto v = HCL::masterManager.getCurrentValue(selectedMaster);
- *       applyToHardware(v.brightness, v.kelvin);
+ *       applyToHardware(v.brightness, v.kelvin);  // whole percent; v.brightnessFine: 0.01 % steps (0..10000)
  *   }
  * @endcode
  *
@@ -54,7 +54,9 @@ namespace HCL {
  *
  * - `MasterManager::getMasterCount()`         &mdash; highest possible master number (16), not the number of active masters.
  * - `MasterManager::getMaster(masterNum)`     &mdash; pointer to the master config, or `nullptr` if deactivated/suspended.
- * - `MasterManager::getCurrentValue(num)`     &mdash; latest interpolated `{brightness, kelvin}`.
+ * - `MasterManager::getCurrentValue(num)`     &mdash; latest interpolated `{brightness, kelvin}`, plus `brightnessFine` in 0.01 % steps. A value > 0 never becomes 0 %.
+ *   For the value actually output (slew rate and adaptive brightness applied), read the channel:
+ *   `openknxLightManagerModule.channel(num)->effectiveBrightness()` or `effectiveBrightnessFine()`.
  * - `MasterManager::isEnabled()`              &mdash; global enable flag (KO/parameter driven).
  * - `MasterManager::isApplyBlocked()`         &mdash; global lock active (e.g. presence override).
  * - `MasterManager::isMasterApplyBlocked(num)`&mdash; per-master lock active.

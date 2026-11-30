@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "HCLTypes.h"
 
 namespace HCL {
 
@@ -36,10 +37,18 @@ struct Setpoint {
  */
 struct InterpolatedValue {
     uint16_t kelvin;
-    uint8_t brightness;
+    uint8_t brightness;       // Whole percent (0-100), derived from brightnessFine
+    uint16_t brightnessFine;  // 0.01 % steps (0-10000)
     
-    InterpolatedValue() : kelvin(4000), brightness(100) {}
-    InterpolatedValue(uint16_t k, uint8_t b) : kelvin(k), brightness(b) {}
+    InterpolatedValue() : kelvin(4000), brightness(100), brightnessFine(kMaxBrightnessFine) {}
+    InterpolatedValue(uint16_t k, uint8_t b) : kelvin(k), brightness(b), brightnessFine(static_cast<uint16_t>(b * 100)) {}
+
+    /** Set the brightness in 0.01 % steps and keep the whole percent in sync. */
+    void setBrightnessFine(uint16_t fine)
+    {
+        brightnessFine = fine;
+        brightness     = fineToPercent(fine);
+    }
 };
 
 } // namespace HCL

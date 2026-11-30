@@ -18,7 +18,7 @@ namespace HCL {
 //   - Neuer SetpointV2 trägt die ETS-Konfiguration inkl. Anker, Clamp und
 //     Per-SP Externe-Farbtemp-Bedingung.
 //
-// Speicherlayout (Soll-Größe: 14 B, dicht gepackt, ohne Padding-Garantie):
+// Speicherlayout (Soll-Größe: 16 B, dicht gepackt, ohne Padding-Garantie):
 //   active            1 B   Aktiv-Flag (true = SP wirkt; false = übersprungen)
 //   anchorType        1 B   HCL::AnchorType (FixedTime / Sunrise±/…)
 //   hour              1 B   0..23   (gültig nur bei FixedTime)
@@ -28,7 +28,8 @@ namespace HCL {
 //   clampHour         1 B   0..23   (gültig bei clampMode ≠ Disabled)
 //   clampMinute       1 B   0..59   (gültig bei clampMode ≠ Disabled)
 //   kelvin            2 B   1000..20000 K
-//   brightness        1 B   0..100 %
+//   brightness        1 B   0..100 % (aus brightnessFine abgeleitet)
+//   brightnessFine    2 B   0..10000 (0,01-%-Schritte)
 //   extColorTempMode  1 B   HCL::ExtColorTempMode (Off/Always/Greater/Smaller)
 //   extMixPercent     1 B   0..100 % (gültig wenn extColorTempMode ≠ Off)
 //
@@ -46,6 +47,7 @@ struct SetpointV2 {
     uint8_t          clampMinute;
     uint16_t         kelvin;
     uint8_t          brightness;
+    uint16_t         brightnessFine;
     ExtColorTempMode extColorTempMode;
     uint8_t          extMixPercent;
 
@@ -58,6 +60,7 @@ struct SetpointV2 {
           clampHour(0), clampMinute(0),
           kelvin(4000),
           brightness(80),
+          brightnessFine(8000),
           extColorTempMode(ExtColorTempMode::Off),
           extMixPercent(0) {}
 };
@@ -125,12 +128,13 @@ namespace WeekdayMaskBits {
 struct ResolvedSetpoint {
     uint16_t         timeMinutes;        // 0..1439, sortiert
     uint16_t         kelvin;              // 1000..20000 K
-    uint8_t          brightness;          // 0..100 %
+    uint8_t          brightness;          // 0..100 % (aus brightnessFine abgeleitet)
+    uint16_t         brightnessFine;      // 0..10000 (0,01-%-Schritte)
     ExtColorTempMode extColorTempMode;
     uint8_t          extMixPercent;
 
     ResolvedSetpoint()
-        : timeMinutes(0), kelvin(4000), brightness(80),
+        : timeMinutes(0), kelvin(4000), brightness(80), brightnessFine(8000),
           extColorTempMode(ExtColorTempMode::Off), extMixPercent(0) {}
 };
 

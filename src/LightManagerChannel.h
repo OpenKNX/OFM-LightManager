@@ -124,6 +124,10 @@ public:
     // HCL-Slew-Wert. Routing Bus/Intern regelt Variante E (IntegrationMode).
     uint8_t effectiveBrightness() const;
 
+    // Wie effectiveBrightness(), aber in 0,01-%-Schritten (0..10000, wie DPT 8.010),
+    // z. B. für DALI. HCL::kInvalidBrightnessFine = noch kein Wert berechnet.
+    uint16_t effectiveBrightnessFine() const;
+
     // Phase 2.K.3: geslewter Kelvin-Wert, den interne Senken (Hue) zusammen mit
     // effectiveBrightness() lesen sollen — hier gibt es keine Adaptive-Schicht.
     uint16_t appliedKelvin() const { return _appliedKelvin; }
@@ -177,7 +181,7 @@ private:
     // axis: 0=Kelvin, 1=Brightness, 2=Meta (Minutes/Progress/Phase).
     bool _shouldSendAxis(uint8_t axis) const;
     // Phase 4 F3: naechster Setpoint nach minuteOfDay (mit Wrap auf morgen).
-    bool _getNextSetpoint(uint16_t nowMin, uint16_t& outK, uint8_t& outB, uint16_t& outMinutesUntil) const;
+    bool _getNextSetpoint(uint16_t nowMin, uint16_t& outK, uint16_t& outB, uint16_t& outMinutesUntil) const;
     // Phase 4 F4: linearer Fortschritt zwischen erstem/letztem SP [0..100%].
     uint8_t _computeDayProgress(uint16_t nowMin) const;
     // Phase 4 F4: Tagesphase 0..5 (Nacht..Abenddaemmerung). Heuristisch via cachedIsNight + minute-of-day;
@@ -193,7 +197,7 @@ private:
     uint16_t getEffectiveColorTemp(uint16_t interpolatedSpKelvin,
                                    const HCL::ResolvedSetpoint& currentSp,
                                    uint32_t nowMs) const;
-    uint8_t  getEffectiveBrightness(uint8_t interpolatedBrightness,
+    uint16_t getEffectiveBrightness(uint16_t interpolatedFine,
                                     uint32_t nowMs) const;
 
     // Lock state
@@ -218,7 +222,7 @@ private:
     // Phase 3 F1/F3/F4/L7: Preview/Progress last-pushed Werte für Änderungs-Erkennung.
     int16_t  _lastPushedPreviewMinutes    = -1;   // -1 = nie gepusht
     uint16_t _lastPushedPreviewKelvin     = 0;    // 0 = nie gepusht
-    int16_t  _lastPushedPreviewBrightness = -1;   // -1 = nie gepusht
+    int16_t  _lastPushedPreviewBrightness = -1;   // Rohwert DPT 5.001, -1 = nie gepusht
     int16_t  _lastPushedDayProgress       = -1;   // -1 = nie gepusht
     int16_t  _lastPushedDayPhase          = -1;   // -1 = nie gepusht
 
@@ -263,15 +267,15 @@ private:
     uint16_t               _lastTimeMinutes    = 0xFFFF;
 
     // Phase 2.I.b: slew state (target = _currentValue, applied = below).
-    // 0xFFFF/0xFF sentinels signal "uninitialized" → first applySlew snaps.
+    // 0xFFFF sentinels signal "uninitialized" → first applySlew snaps.
     uint16_t               _appliedKelvin      = 0xFFFF;
-    uint8_t                _appliedBrightness  = 0xFF;
+    uint16_t               _appliedBrightness  = HCL::kInvalidBrightnessFine; // 0,01-%-Schritte
     uint32_t               _lastSlewMs         = 0;
     int8_t                 _lastSlewProfileIdx = -2;  // -2 = uninit, -1 = none
 
     // Phase 2.K.2: zuletzt durch applyAdaptiveBrightness() berechneter Helligkeitswert.
-    // 0xFF = noch nicht berechnet / adaptive deaktiviert (Fallback _appliedBrightness).
-    uint8_t                _adaptiveBrightness = 0xFF;
+    // 0,01-%-Schritte; kInvalidBrightnessFine = noch nicht berechnet (Fallback _appliedBrightness).
+    uint16_t               _adaptiveBrightness = HCL::kInvalidBrightnessFine;
 
     // Punkt 6 (F12): Cache fuer externe Quellen K16-K19 (nach L6-Konvertierung).
     // _extKelvinValue == 0 / _extBrightnessValue == 0xFF = noch nie empfangen.

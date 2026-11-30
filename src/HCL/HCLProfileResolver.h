@@ -93,6 +93,7 @@ inline uint8_t resolveProfile(const ProfileV2& profile,
         r.timeMinutes      = wrapMinutes(t);
         r.kelvin           = sp.kelvin;
         r.brightness       = sp.brightness;
+        r.brightnessFine   = sp.brightnessFine;
         r.extColorTempMode = sp.extColorTempMode;
         r.extMixPercent    = sp.extMixPercent;
     }

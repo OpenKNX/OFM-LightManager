@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <cmath> // lroundf
 
 namespace HCL {
 
@@ -12,6 +13,42 @@ namespace HCL {
 // -----------------------------------------------------------------------------
 constexpr uint16_t kInvalidKelvin = 0;
 constexpr uint8_t kInvalidBrightness = 0xFF;
+constexpr uint16_t kInvalidBrightnessFine = 0xFFFF;
+
+// -----------------------------------------------------------------------------
+// Feine Helligkeit: uint16 0..10000 in 0,01-%-Schritten (wie DPT 8.010).
+// Jeder Wert > 0 bleibt bei jeder Umrechnung > 0, damit eine eingeschaltete
+// Leuchte nie als "aus" ausgegeben wird.
+// -----------------------------------------------------------------------------
+constexpr uint16_t kMaxBrightnessFine = 10000;
+
+/** Prozent mit Nachkommastellen (ETS-Parameter) -> fein. */
+inline uint16_t percentToFine(float percent)
+{
+    if (!(percent > 0.0f)) return 0; // auch NaN
+    if (percent >= 100.0f) return kMaxBrightnessFine;
+    const long fine = lroundf(percent * 100.0f);
+    return (fine < 1) ? 1 : static_cast<uint16_t>(fine);
+}
+
+/** Fein -> ganze Prozent (0..100); kInvalidBrightnessFine -> kInvalidBrightness. */
+inline uint8_t fineToPercent(uint16_t fine)
+{
+    if (fine == kInvalidBrightnessFine) return kInvalidBrightness;
+    if (fine == 0) return 0;
+    if (fine >= kMaxBrightnessFine) return 100;
+    const uint16_t percent = (fine + 50) / 100;
+    return (percent < 1) ? 1 : static_cast<uint8_t>(percent);
+}
+
+/** Fein -> Rohwert 0..255 (DPT 5.001). */
+inline uint8_t fineToDpt5Raw(uint16_t fine)
+{
+    if (fine == 0) return 0;
+    if (fine >= kMaxBrightnessFine) return 255;
+    const uint32_t raw = (static_cast<uint32_t>(fine) * 255UL + 5000UL) / 10000UL;
+    return (raw < 1) ? 1 : static_cast<uint8_t>(raw);
+}
 
 // validMask Bits für ILightManagerOutput::onLightManagerPartial()
 constexpr uint8_t kValidBitKelvin = 0x01;     // Bit 0

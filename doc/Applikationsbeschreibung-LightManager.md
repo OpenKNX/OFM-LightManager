@@ -187,6 +187,18 @@ Bestimmt, welche KNX-Status-KOs der Kanal verwendet:
 Hinweis: Die separaten KOs nutzen die in den Aktoren konfigurierte Überblendzeit; das kombinierte KO 249.600 enthält die Überblendzeit als Telegrammbestandteil.
 <!-- DOCEND -->
 
+<!-- DOC HelpContext="HCL-Kanal-Ausgabe-Fein" -->
+#### Helligkeit in 0,01-%-Schritten senden
+
+Sendet die Soll-Helligkeit zusätzlich mit höherer Auflösung über das KO `Status-Soll-Helligkeit (0,01 %)` (`DPT 8.010`, 2 Byte, 0,00 … 100,00 %).
+
+Sinnvoll für Leuchten, die sehr weit herunterdimmen können, z. B. über ein DALI-Gateway. Das bisherige KO (`DPT 5.001`, 1 Byte) kann Helligkeiten nur in Schritten von rund 0,39 % ausgeben.
+
+- Verfügbar, wenn der Datentyp der Status-Ausgabe das 1-Byte-Helligkeits-KO enthält.
+- Das bisherige KO wird weiterhin gesendet. Ein Wert größer 0 wird dort mindestens als 1/255 (ca. 0,39 %) ausgegeben, damit eine eingeschaltete Leuchte nie als „aus“ erscheint.
+- Ist die Option aktiv, sendet der Kanal schon bei Änderungen ab 0,01 %. Dadurch können etwas mehr Telegramme entstehen.
+<!-- DOCEND -->
+
 <!-- DOC HelpContext="HCL-Kanal-Aktualisierungsintervall" -->
 #### Aktualisierungsintervall
 
@@ -696,7 +708,8 @@ Jeder Stützpunkt (SetpointV2) trägt:
 - **AnchorType**: `FixedTime`, `Sunrise±`, `Sunset±`, `CivilDawn±`, `CivilDusk±`, `SolarNoon±`
 - **AnchorOffsetMin** (–720…+720 min)
 - **ClampMode**: Frei / Nicht vor / Nicht nach / Festklemmen
-- Kelvin (1000–20000) und Brightness (0–100 %)
+- Kelvin (1000–20000)
+- Brightness (0–100 %, Auflösung 0,01 %, z. B. `0,15`). Weitere Nachkommastellen werden gerundet; Werte größer 0 ergeben mindestens 0,01 %.
 - Per-SP **ExtColorTempMode** (Off / Always / OnlyGreater / OnlySmaller) und **ExtMixPercent**
 
 Anker werden in `tickAstro()` aus dem aktuellen Sonnenstand aufgelöst; ein DST-Cache vermeidet Re-Resolves außerhalb von Datums-/DST-Wechseln.

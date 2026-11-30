@@ -7,6 +7,10 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 > **Hinweis (Build):** Die Bibliothek heißt jetzt `OFM-LightManager` statt `OFM-LightManagerModule`, passend zum Ordnernamen. Der OpenKNX-Build sucht den Git-Hash jedes Moduls unter `lib/<Bibliotheksname>`; mit dem alten Namen schlug der Linux-Build fehl, und Windows-Builds ließen den Hash in `versions.h` weg. Projekte, die die Bibliothek über den Namen einbinden, müssen ihn anpassen. Das Versions-Makro heißt jetzt `MODULE_LightManager_Version`.
 
 * feat(hcl): Farbtemperatur-Bereich auf 1000–20000 K erweitert. Bisher erlaubte die ETS nur 2000–6500 K, die Firmware begrenzte auf 1500–10000 K und die Kontext-Hilfe nannte 1500–10000 K. Jetzt gilt überall 1000–20000 K: Stützpunkte, „Skalar 0/255 = Kelvin“, externe Farbtemperatur (K18/K19) und Mischung. Bestehende Konfigurationen bleiben gültig, das Speicherlayout ist unverändert. Ausgabemodule begrenzen weiterhin auf den Bereich ihrer Leuchten (Hue: 2000–6500 K).
+* feat(hcl): Helligkeit der Stützpunkte in 0,01-%-Schritten (0–100 %, Kommazahl in der ETS). Werte größer 0 ergeben immer mindestens 0,01 %. Die Parameter-IDs sind unverändert, die Werte bleiben beim ETS-Update erhalten. **Speicherlayout:** Ein Stützpunkt belegt 17 statt 14 Byte, ein Kanal 1000 statt 879 Byte. Firmware und ETS-Applikation müssen zusammenpassen; nach dem Update das Gerät neu programmieren.
+* feat(hcl): Neues KO K20 „Status-Soll-Helligkeit (0,01 %)“ (DPT 8.010), je Kanal über „Helligkeit zusätzlich in 0,01-%-Schritten senden“ aktivierbar. Es ersetzt das bisher reservierte KO, die KO-Anzahl je Kanal bleibt bei 22.
+* feat(api): `InterpolatedValue::brightnessFine`, `ResolvedSetpoint::brightnessFine` und `LightManagerChannel::effectiveBrightnessFine()` liefern die Helligkeit in 0,01-%-Schritten (0–10000). Die bisherigen Werte in ganzen Prozent bleiben erhalten.
+* fix(hcl): K00, K08 und K13 geben eine Helligkeit größer 0 nie mehr als 0 aus, sondern mindestens als 1/255.
 
 ## [0.4.0] - 2026-09-18 — Kanalauswahl
 

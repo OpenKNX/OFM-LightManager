@@ -158,53 +158,57 @@ bool Master::isAdaptiveCurrentlyActive(uint16_t currentTimeMinutes, uint32_t now
 
 InterpolatedValue Master::applyAdaptiveBrightness(InterpolatedValue val, uint16_t currentTimeMinutes, uint32_t nowMs) {
     if (!isAdaptiveCurrentlyActive(currentTimeMinutes, nowMs)) {
-        _lastSentBrightness = val.brightness;
+        _lastSentBrightness = val.brightnessFine;
         return val;
     }
 
     float filteredLux = getFilteredLux();
-    uint8_t output = val.brightness;
+    const int minFine = _adaptiveConfig.minBrightness * 100;
+    uint16_t output = val.brightnessFine;
 
     if (_adaptiveConfig.mode == AdaptiveMode::OpenLoop) {
         float maxLux = static_cast<float>(_adaptiveConfig.maxLux);
         if (maxLux < 1.0f) maxLux = 1.0f;
         float ambientNorm = filteredLux / maxLux;
         if (ambientNorm > 1.0f) ambientNorm = 1.0f;
-        float raw = static_cast<float>(val.brightness) * (1.0f - ambientNorm * (_adaptiveConfig.strength / 100.0f));
-        output = static_cast<uint8_t>(constrain(static_cast<int>(raw + 0.5f), _adaptiveConfig.minBrightness, 100));
+        float raw = static_cast<float>(val.brightnessFine) * (1.0f - ambientNorm * (_adaptiveConfig.strength / 100.0f));
+        output = static_cast<uint16_t>(constrain(static_cast<int>(raw + 0.5f), minFine, static_cast<int>(kMaxBrightnessFine)));
 
     } else if (_adaptiveConfig.mode == AdaptiveMode::ClosedLoop) {
         float maxLux = static_cast<float>(_adaptiveConfig.maxLux);
         if (maxLux < 1.0f) maxLux = 1.0f;
-        float targetLux = (static_cast<float>(val.brightness) / 100.0f) * maxLux;
+        float targetLux = (static_cast<float>(val.brightnessFine) / kMaxBrightnessFine) * maxLux;
 
         float error = filteredLux - targetLux;
         if (error < 0.0f) error = -error;
 
         if (error < static_cast<float>(_adaptiveConfig.deadbandLux)) {
             // Totband: kein Update
-            if (_lastSentBrightness == 255) {
-                _lastSentBrightness = val.brightness;
+            if (_lastSentBrightness == kInvalidBrightnessFine) {
+                _lastSentBrightness = val.brightnessFine;
             }
-            return {val.kelvin, _lastSentBrightness};
+            val.setBrightnessFine(_lastSentBrightness);
+            return val;
         }
 
         float errorNorm = (targetLux - filteredLux) / maxLux;
-        float raw = static_cast<float>(val.brightness) + _adaptiveConfig.kp * errorNorm * 100.0f;
-        uint8_t ceiling = _adaptiveConfig.ceilToHCL ? val.brightness : 100;
-        output = static_cast<uint8_t>(constrain(static_cast<int>(raw + 0.5f), _adaptiveConfig.minBrightness, ceiling));
+        float raw = static_cast<float>(val.brightnessFine) + _adaptiveConfig.kp * errorNorm * kMaxBrightnessFine;
+        const int ceiling = _adaptiveConfig.ceilToHCL ? val.brightnessFine : kMaxBrightnessFine;
+        output = static_cast<uint16_t>(constrain(static_cast<int>(raw + 0.5f), minFine, ceiling));
     }
 
     // Mindestschrittgröße
-    if (_lastSentBrightness != 255) {
-        uint8_t diff = (output > _lastSentBrightness) ? (output - _lastSentBrightness) : (_lastSentBrightness - output);
-        if (diff < _adaptiveConfig.minChangePercent) {
-            return {val.kelvin, _lastSentBrightness};
+    if (_lastSentBrightness != kInvalidBrightnessFine) {
+        const uint16_t diff = (output > _lastSentBrightness) ? (output - _lastSentBrightness) : (_lastSentBrightness - output);
+        if (diff < _adaptiveConfig.minChangePercent * 100) {
+            val.setBrightnessFine(_lastSentBrightness);
+            return val;
         }
     }
 
     _lastSentBrightness = output;
-    return {val.kelvin, output};
+    val.setBrightnessFine(output);
+    return val;
 }
 
 } // namespace HCL
