@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
-## Geplantes folgendes Release [0.5.0]
+## [0.5.0] - 2026-11-30 — Feine Helligkeit und wahrnehmungsgerechter Übergang
 
 > **Hinweis (Version):** Wegen des neuen Speicherlayouts der Stützpunkte ist dies 0.5.0. OAMs müssen `%LMG_VerifyVersion%` auf `0.5` setzen und ihre ETS-Applikationsversion erhöhen.
 
