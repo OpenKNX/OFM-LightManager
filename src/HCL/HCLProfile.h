@@ -32,8 +32,8 @@ namespace HCL {
 //   extColorTempMode  1 B   HCL::ExtColorTempMode (Off/Always/Greater/Smaller)
 //   extMixPercent     1 B   0..100 % (gültig wenn extColorTempMode ≠ Off)
 //
-// Beim ETS-Speichermapping wird das gleiche Layout 1:1 in den Profile-Block
-// gelegt (Param-IDs siehe templ.xml SP{n}_*).
+// Im ETS-Speicher belegt ein SP 17 B: gleiche Reihenfolge, aber brightness als
+// 4-B-Float (Param-IDs siehe templ.xml SP{n}_*).
 // =============================================================================
 struct SetpointV2 {
     bool             active;

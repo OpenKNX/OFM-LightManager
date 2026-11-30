@@ -3,6 +3,7 @@
 #include "knxprod.h"
 // Phase 2.H2: OFM-LogicModule integration for vacation KO + holiday calendar.
 #include "Timer.h"
+#include <cmath>    // lroundf
 #include <cstdlib>  // std::abs (Phase 3 F1/F3 Preview-Delta)
 
 namespace
@@ -1016,7 +1017,7 @@ void LightManagerChannel::restoreSummerFromMask(uint16_t mask)
         sp.clampHour        = ParamLMG_CHP##P##_SP##S##_ClampHour;                                         \
         sp.clampMinute      = ParamLMG_CHP##P##_SP##S##_ClampMinute;                                       \
         sp.kelvin           = ParamLMG_CHP##P##_SP##S##_Kelvin;                                            \
-        sp.brightness       = ParamLMG_CHP##P##_SP##S##_Brightness;                                        \
+        sp.brightness       = static_cast<uint8_t>(lroundf(ParamLMG_CHP##P##_SP##S##_Brightness)); \
         sp.extColorTempMode = static_cast<HCL::ExtColorTempMode>(ParamLMG_CHP##P##_SP##S##_ExtColorTempMode); \
         sp.extMixPercent    = ParamLMG_CHP##P##_SP##S##_ExtMixPercent;                                     \
     } while (0)

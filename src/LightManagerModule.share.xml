@@ -93,6 +93,10 @@
               <ParameterType Id="%AID%_PT-LMGHCLBrightnessPercent" Name="LMGHCLBrightnessPercent">
                 <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="100" />
               </ParameterType>
+              <!-- Helligkeit der HCL-Stützpunkte in 0,01-%-Schritten -->
+              <ParameterType Id="%AID%_PT-LMGHCLBrightnessFine" Name="LMGHCLBrightnessFine">
+                <TypeFloat Encoding="IEEE-754 Single" minInclusive="0" maxInclusive="100" />
+              </ParameterType>
               <ParameterType Id="%AID%_PT-LMGHCLUpdateInterval" Name="LMGHCLUpdateInterval">
                 <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="60" maxInclusive="3600" />
               </ParameterType>
