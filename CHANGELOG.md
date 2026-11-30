@@ -10,6 +10,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 * feat(hcl): Helligkeit der Stützpunkte in 0,01-%-Schritten (0–100 %, Kommazahl in der ETS). Werte größer 0 ergeben immer mindestens 0,01 %. Die Parameter-IDs sind unverändert, die Werte bleiben beim ETS-Update erhalten. **Speicherlayout:** Ein Stützpunkt belegt 17 statt 14 Byte, ein Kanal 1000 statt 879 Byte. Firmware und ETS-Applikation müssen zusammenpassen; nach dem Update das Gerät neu programmieren.
 * feat(hcl): Neues KO K20 „Status-Soll-Helligkeit (0,01 %)“ (DPT 8.010), je Kanal über „Helligkeit zusätzlich in 0,01-%-Schritten senden“ aktivierbar. Es ersetzt das bisher reservierte KO, die KO-Anzahl je Kanal bleibt bei 22.
 * feat(api): `InterpolatedValue::brightnessFine`, `ResolvedSetpoint::brightnessFine` und `LightManagerChannel::effectiveBrightnessFine()` liefern die Helligkeit in 0,01-%-Schritten (0–10000). Die bisherigen Werte in ganzen Prozent bleiben erhalten.
+* feat(hcl): Neuer Parameter „Übergang zwischen Stützpunkten“ je Kanal: „Linear“ (Standard) oder „An die Wahrnehmung angepasst“. Dann verläuft die Farbtemperatur gleichmäßig in Mired und die Helligkeit logarithmisch wie bei DALI. Liegt ein Stützpunkt unter 0,1 %, verläuft die Helligkeit linear.
 * fix(hcl): K00, K08 und K13 geben eine Helligkeit größer 0 nie mehr als 0 aus, sondern mindestens als 1/255.
 
 ## [0.4.0] - 2026-09-18 — Kanalauswahl

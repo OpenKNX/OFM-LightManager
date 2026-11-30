@@ -152,7 +152,7 @@ private:
                                    const HCL::DayNightInputs& dayNightIn);
     // Phase 2.I: interpolate _currentValue from _resolvedSetpoints[] for the
     // given minute-of-day. No-op if _resolvedCount == 0 (legacy MasterManager
-    // value remains active). Linear interpolation between bracketed SPs with
+    // value remains active). Linear or perceptual interpolation between bracketed SPs with
     // wrap-around midnight. Assumes _resolvedSetpoints[] is sorted ascending
     // by timeMinutes (sorted in-place by this method).
     void computeCurrentValueFromResolved(uint16_t minuteOfDay);

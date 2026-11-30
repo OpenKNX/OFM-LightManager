@@ -1814,9 +1814,12 @@
               <Parameter Id="%AID%_P-%TT%%CC%720" Name="CH%C%P4_SP10_ExtMixPercent" ParameterType="%AID%_PT-LMGHCLBrightnessPercent" Text="Profil 4 SP10 ExtMixPercent" Value="0" SuffixText=" %">
                 <Memory CodeSegment="%MID%" Offset="998" BitOffset="0" />
               </Parameter>
-              <!-- Optionen am Blockende: Offset 999, Bit 0 = StatusBrightnessFineEnable -->
+              <!-- Optionen am Blockende: Offset 999, Bit 0 = StatusBrightnessFineEnable, Bit 1 = TransitionCurve -->
               <Parameter Id="%AID%_P-%TT%%CC%803" Name="CH%C%StatusBrightnessFineEnable" ParameterType="%AID%_PT-CheckBox" Text="Helligkeit zusätzlich in 0,01-%-Schritten senden (DPT 8.010)" Value="0">
                 <Memory CodeSegment="%MID%" Offset="999" BitOffset="0" />
+              </Parameter>
+              <Parameter Id="%AID%_P-%TT%%CC%804" Name="CH%C%TransitionCurve" ParameterType="%AID%_PT-LMGTransitionCurve" Text="Verlauf" Value="0">
+                <Memory CodeSegment="%MID%" Offset="999" BitOffset="1" />
               </Parameter>
 
             </Parameters>
@@ -2420,6 +2423,7 @@
               <!-- Phase 2.I.b: per-channel Brightness Slew Rate (%/min). -->
               <ParameterRef Id="%AID%_P-%TT%%CC%800_R-%TT%%CC%80001" RefId="%AID%_P-%TT%%CC%800" />
               <ParameterRef Id="%AID%_P-%TT%%CC%803_R-%TT%%CC%80301" RefId="%AID%_P-%TT%%CC%803" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%804_R-%TT%%CC%80401" RefId="%AID%_P-%TT%%CC%804" />
 
             </ParameterRefs>
             <ParameterCalculations>
@@ -2855,6 +2859,8 @@
                                         <choose ParamRefId="%AID%_P-%TT%%CC%200_R-%TT%%CC%20001">
                                           <when test="!=3">
                                             <ParameterBlock Id="%AID%_PB-CH%CC%S2HCL" Name="CH%C%S2HCL" Text="HCL-Kurve" Icon="chevron-right-circle-outline" HelpContext="LMG-Allgemein">
+                                              <ParameterSeparator Id="%AID%_PS-CH%CC%S2HCLCurve" Text="Übergang zwischen Stützpunkten" UIHint="Headline" />
+                                              <ParameterRefRef RefId="%AID%_P-%TT%%CC%804_R-%TT%%CC%80401" HelpContext="LMG-HCL-Uebergang" />
                                               <ParameterSeparator Id="%AID%_PS-CH%CC%S2HCLSlew" Text="Slew-Rate (Übergang Farbtemperatur)" UIHint="Headline" />
                                               <ParameterRefRef RefId="%AID%_P-%TT%%CC%221_R-%TT%%CC%22101" HelpContext="LMG-HCL-Slewrate-TagNacht" />
                                               <choose ParamRefId="%AID%_P-%TT%%CC%221_R-%TT%%CC%22101">

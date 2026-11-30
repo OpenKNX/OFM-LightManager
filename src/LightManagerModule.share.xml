@@ -97,6 +97,13 @@
               <ParameterType Id="%AID%_PT-LMGHCLBrightnessFine" Name="LMGHCLBrightnessFine">
                 <TypeFloat Encoding="IEEE-754 Single" minInclusive="0" maxInclusive="100" />
               </ParameterType>
+              <!-- Verlauf zwischen zwei Stützpunkten (Farbtemperatur und Helligkeit) -->
+              <ParameterType Id="%AID%_PT-LMGTransitionCurve" Name="LMGTransitionCurve">
+                <TypeRestriction Base="Value" SizeInBit="1" UIHint="DropDown">
+                  <Enumeration Text="Linear" Value="0" Id="%ENID%" />
+                  <Enumeration Text="An die Wahrnehmung angepasst" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
               <ParameterType Id="%AID%_PT-LMGHCLUpdateInterval" Name="LMGHCLUpdateInterval">
                 <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="60" maxInclusive="3600" />
               </ParameterType>

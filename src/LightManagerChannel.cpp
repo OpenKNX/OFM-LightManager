@@ -1,5 +1,6 @@
 #include "LightManagerChannel.h"
 #include "LightManagerUtil.h"
+#include "HCL/HCLInterpolation.h"
 #include "knxprod.h"
 // Phase 2.H2: OFM-LogicModule integration for vacation KO + holiday calendar.
 #include "Timer.h"
@@ -1113,7 +1114,8 @@ void LightManagerChannel::evaluateSeasonAndDayNight(
     _cachedIsNight      = HCL::computeIsNight(dayNightSrc, dayNightIn);
 }
 
-// Phase 2.I: linear interpolation of _currentValue from _resolvedSetpoints[].
+// Phase 2.I: interpolation of _currentValue from _resolvedSetpoints[], linear or
+// perceptual (ParamLMG_CHTransitionCurve).
 // Sorts the resolved array in-place ascending by timeMinutes (insertion sort,
 // small N <= MAX_SETPOINTS=10). Brackets the current minute with prev/next SP
 // (wrap-around midnight) and interpolates kelvin + brightness independently.
@@ -1173,13 +1175,12 @@ void LightManagerChannel::computeCurrentValueFromResolved(uint16_t minuteOfDay)
     }
 
     const int32_t t  = static_cast<int32_t>(minuteOfDay) - prevMin;
-    const int32_t pk = _resolvedSetpoints[prevIdx].kelvin;
-    const int32_t nk = _resolvedSetpoints[nextIdx].kelvin;
-    const int32_t pb = _resolvedSetpoints[prevIdx].brightnessFine;
-    const int32_t nb = _resolvedSetpoints[nextIdx].brightnessFine;
+    const HCL::ResolvedSetpoint& prev = _resolvedSetpoints[prevIdx];
+    const HCL::ResolvedSetpoint& next = _resolvedSetpoints[nextIdx];
+    const bool perceptual = (ParamLMG_CHTransitionCurve != 0);
 
-    _currentValue.kelvin = static_cast<uint16_t>(pk + (nk - pk) * t / span);
-    _currentValue.setBrightnessFine(static_cast<uint16_t>(pb + (nb - pb) * t / span));
+    _currentValue.kelvin = HCL::interpolateKelvin(prev.kelvin, next.kelvin, t, span, perceptual);
+    _currentValue.setBrightnessFine(HCL::interpolateBrightnessFine(prev.brightnessFine, next.brightnessFine, t, span, perceptual));
 }
 
 // Phase 2.I.b: rate-limit applied output toward _currentValue target.
