@@ -2,7 +2,9 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
-## Geplantes folgendes Release [0.4.1]
+## Geplantes folgendes Release [0.5.0]
+
+> **Hinweis (Version):** Wegen des neuen Speicherlayouts der Stützpunkte ist dies 0.5.0. OAMs müssen `%LMG_VerifyVersion%` auf `0.5` setzen und ihre ETS-Applikationsversion erhöhen.
 
 > **Hinweis (Build):** Die Bibliothek heißt jetzt `OFM-LightManager` statt `OFM-LightManagerModule`, passend zum Ordnernamen. Der OpenKNX-Build sucht den Git-Hash jedes Moduls unter `lib/<Bibliotheksname>`; mit dem alten Namen schlug der Linux-Build fehl, und Windows-Builds ließen den Hash in `versions.h` weg. Projekte, die die Bibliothek über den Namen einbinden, müssen ihn anpassen. Das Versions-Makro heißt jetzt `MODULE_LightManager_Version`.
 
