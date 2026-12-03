@@ -47,4 +47,5 @@ Je Lichtmanager zwei Sollwert-KOs; Sichtbarkeit abhängig von Option **Status-KO
 | Externe Helligkeit (lx) | K17 | DPT 9.004 | Externe Helligkeit, Lux-skaliert | `ExtBrightnessDpt = Lux` |
 | Externe Farbtemperatur (K) | K18 | DPT 7.600 | Externe CT-Quelle | `ExtColorTempDpt = Kelvin` |
 | Externe Farbtemperatur (Skalar) | K19 | DPT 5.001 | Externe CT, skaliert | `ExtColorTempDpt = Skalar` |
+| Status-Soll-Helligkeit (0,01 %) | K20 | DPT 8.010 | Helligkeits-Sollwert in 0,01-%-Schritten (0.5.0) | wie K00, zusätzlich „Helligkeit zusätzlich in 0,01-%-Schritten senden (DPT 8.010)“ = Ja |
 

@@ -2,6 +2,12 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+
+* refactor(hcl): `loadProfilesV2()` lädt die vier Profile mit je zehn Stützpunkten in einer Schleife statt über ausgerollte Makros (vorher 532 einzeln übersetzte Parameterzugriffe in einer Funktion). Die geladenen Werte sind dieselben, die Parameteradressen werden wie in `knx.param*()` in 32 Bit gerechnet (auch ein LMG-Block oberhalb von 64 KiB wird richtig gelesen); die Firmware wird kleiner, gemessen mit OAM-NeoPixel um 11 392 Byte (RP2350) und 18 768 Byte (ESP32-S3).
+* refactor(hcl): Prüfungen beim Kompilieren: Abstände der Profile und Stützpunkte, Lage und Breite jedes Stützpunkt-Felds, Rückgabetyp der Zugriffs-Makros und die Masken der Kopfdaten. Bekommt ein Feld eine Bitmaske oder kommt ein fünftes Profil hinzu, bricht `#error` den Build ab. Eine geänderte ETS-Vorlage fällt so beim Bauen auf, statt falsche Profile zu laden.
+* docs(help): Die KO-Tabelle nennt K20 „Status-Soll-Helligkeit (0,01 %)“ (DPT 8.010); die Hilfe zum Farbtemperatur-Status nennt 1000–20000 K statt „typisch 2000–6500 K“.
+
 ## [0.5.1] - 2026-12-03 — Slew-Raten standardmäßig aus
 
 * change(hcl): Slew-Raten standardmäßig aus (`0`) statt 10 K/min bzw. 20 %/min. Bisher wirkten sie praktisch nicht, weil die Rampe bei jedem Schleifendurchlauf mindestens 1 K bzw. 1 % weiterging; die Zwischenschritte konnten aber zusätzliche Telegramme auslösen. Kanäle mit selbst eingestellten Werten behalten diese.

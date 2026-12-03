@@ -1017,6 +1017,7 @@ void LightManagerChannel::restoreSummerFromMask(uint16_t mask)
 // ---------------------------------------------------------------------------
 
 #include <cstring>
+#include <type_traits>
 
 namespace
 {
@@ -1062,7 +1063,6 @@ namespace
     static_assert(LMG_CHP1_SP10_Active - LMG_CHP1_SP9_Active == kSpStride, "setpoint stride");
     static_assert(kSpProfStride == kSpStride * HCL::ProfileV2::MAX_SETPOINTS,
                   "profile setpoint block must hold exactly MAX_SETPOINTS entries");
-    static_assert(LMG_CHP1_ActiveMask == 0x80 && LMG_CHP1_SP1_ActiveMask == 0x80, "active bit position");
 
     // The loop reads every profile with the masks and offsets of profile 1, setpoint 1.
     static_assert(LMG_CHP1_DayDi == LMG_CHP1_DayMo && LMG_CHP1_DayMi == LMG_CHP1_DayMo &&
@@ -1105,10 +1105,13 @@ namespace
                   "setpoint field widths");
 } // namespace
 
-// The loop reads these fields as whole bytes and handles exactly four profiles.
-#if defined(LMG_CHP1_SP1_AnchorTypeMask) || defined(LMG_CHP1_SP1_ClampModeMask) || \
-    defined(LMG_CHP1_SP1_ExtColorTempModeMask) || defined(LMG_CHP1_SPCountMask)
-    #error "LightManager setpoint field is no longer a whole byte: adapt loadProfilesV2"
+// The loop reads these fields without a bit mask and handles exactly four profiles.
+#if defined(LMG_CHP1_SP1_AnchorTypeMask) || defined(LMG_CHP1_SP1_HourMask) || defined(LMG_CHP1_SP1_MinuteMask) || \
+    defined(LMG_CHP1_SP1_OffsetMinutesMask) || defined(LMG_CHP1_SP1_ClampModeMask) ||                              \
+    defined(LMG_CHP1_SP1_ClampHourMask) || defined(LMG_CHP1_SP1_ClampMinuteMask) ||                                \
+    defined(LMG_CHP1_SP1_KelvinMask) || defined(LMG_CHP1_SP1_ExtColorTempModeMask) ||                              \
+    defined(LMG_CHP1_SP1_ExtMixPercentMask) || defined(LMG_CHP1_SPCountMask)
+    #error "LightManager setpoint field got a bit mask: adapt loadProfilesV2"
 #endif
 #if defined(LMG_CHP5_Active)
     #error "LightManager has more than four profiles: adapt loadProfilesV2 and _profilesV2"
@@ -1116,6 +1119,21 @@ namespace
 
 void LightManagerChannel::loadProfilesV2()
 {
+    // The loop uses the accessors below; the generated macros must still return these types (not evaluated).
+    static_assert(std::is_same<decltype(ParamLMG_CHP1_SPCount), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_AnchorType), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_Hour), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_Minute), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_OffsetMinutes), int16_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_ClampMode), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_ClampHour), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_ClampMinute), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_Kelvin), uint16_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_Brightness), double>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_ExtColorTempMode), uint8_t>::value &&
+                  std::is_same<decltype(ParamLMG_CHP1_SP1_ExtMixPercent), uint8_t>::value,
+                  "LightManager setpoint accessor type changed: adapt loadProfilesV2");
+
     for (uint8_t p = 0; p < 4; ++p)
     {
         HCL::ProfileV2& pr = _profilesV2[p];

@@ -1,6 +1,6 @@
 ﻿### KO Status-Soll-Farbtemperatur
 
-`DPT 7.600`, 2 Byte, Kelvin (typisch 2000–6500 K).
+`DPT 7.600`, 2 Byte, Kelvin (1000–20000 K).
 
 Aktiv wenn **Ausgabe verwenden** = `Extern` oder `Beides`, und **Datentyp** = `Helligkeit + Farbtemperatur` oder `Beides`.
 
