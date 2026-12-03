@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [0.5.1] - 2026-12-03 — Slew-Raten standardmäßig aus
+
+* change(hcl): Slew-Raten standardmäßig aus (`0`) statt 10 K/min bzw. 20 %/min. Bisher wirkten sie praktisch nicht, weil die Rampe bei jedem Schleifendurchlauf mindestens 1 K bzw. 1 % weiterging; die Zwischenschritte konnten aber zusätzliche Telegramme auslösen. Kanäle mit selbst eingestellten Werten behalten diese.
+
 ## [0.5.0] - 2026-11-30 — Feine Helligkeit und wahrnehmungsgerechter Übergang
 
 > **Hinweis (Version):** Wegen des neuen Speicherlayouts der Stützpunkte ist dies 0.5.0. OAMs müssen `%LMG_VerifyVersion%` auf `0.5` setzen und ihre ETS-Applikationsversion erhöhen.

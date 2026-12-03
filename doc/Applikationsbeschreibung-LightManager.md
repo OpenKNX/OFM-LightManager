@@ -313,8 +313,10 @@ Während einer Sperre erhalten die zugeordneten Konsumenten-Kanäle keine automa
 #### HCL-Kurve
 Unterseite mit den Übergangs- und Astro-Parametern:
 - **Tag/Nacht-Slew verwenden**: getrennte Slew-Rate für Tag und Nacht, siehe [HCL-Slewrate Tag/Nacht (F5)](#hcl-slewrate-tagnacht-f5-per-kanal).
-- **Slew Rate Tag** bzw. **Nacht** (K/min, `0` = keine Begrenzung): begrenzt die Änderung der Farbtemperatur pro Minute.
-- **Slew-Rate Helligkeit** (%/min): begrenzt die Änderung der Helligkeit pro Minute.
+- **Slew Rate Tag** bzw. **Nacht** (K/min, `0` = keine Begrenzung, Standard): begrenzt die Änderung der Farbtemperatur pro Minute.
+- **Slew-Rate Helligkeit** (%/min, `0` = keine Begrenzung, Standard): begrenzt die Änderung der Helligkeit pro Minute.
+
+Empfehlung: Slew-Raten auf `0` lassen. Die Stützpunkt-Kurve ändert sich ohnehin nur einmal pro Minute; weiche Übergänge übernimmt der Aktor bzw. das Leuchtmittel mit seiner Überblendzeit. Eine feste Rate in K/min passt außerdem nicht zum Verlauf „An die Wahrnehmung angepasst“, bei dem sich die Farbtemperatur im kalten Bereich pro Minute um ein Vielfaches stärker ändert als im warmen.
 - **Astro-Quelle**: `Automatisch (Master-Geo)` berechnet Sonnenauf- und -untergang aus Standort und Zeitzone der OpenKNX-Basisparameter; `Manuell (Per-Kanal Sunrise/Sunset)` verwendet die Zeiten **Sonnenaufgang** und **Sonnenuntergang** dieses Lichtmanagers.
 
 #### Stützpunkte

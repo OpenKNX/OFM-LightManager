@@ -178,10 +178,10 @@
               <Parameter Id="%AID%_P-%TT%%CC%221" Name="CH%C%UseDayNightSlew" ParameterType="%AID%_PT-CheckBox" Text="Tag/Nacht-Slew verwenden" Value="0">
                 <Memory CodeSegment="%MID%" Offset="232" BitOffset="0" />
               </Parameter>
-              <Parameter Id="%AID%_P-%TT%%CC%222" Name="CH%C%SlewRateDay" ParameterType="%AID%_PT-LMGHCLSlewRate" Text="Slew Rate Tag" Value="10" SuffixText=" K/min">
+              <Parameter Id="%AID%_P-%TT%%CC%222" Name="CH%C%SlewRateDay" ParameterType="%AID%_PT-LMGHCLSlewRate" Text="Slew Rate Tag" Value="0" SuffixText=" K/min">
                 <Memory CodeSegment="%MID%" Offset="233" BitOffset="0" />
               </Parameter>
-              <Parameter Id="%AID%_P-%TT%%CC%223" Name="CH%C%SlewRateNight" ParameterType="%AID%_PT-LMGHCLSlewRate" Text="Slew Rate Nacht" Value="10" SuffixText=" K/min">
+              <Parameter Id="%AID%_P-%TT%%CC%223" Name="CH%C%SlewRateNight" ParameterType="%AID%_PT-LMGHCLSlewRate" Text="Slew Rate Nacht" Value="0" SuffixText=" K/min">
                 <Memory CodeSegment="%MID%" Offset="235" BitOffset="0" />
               </Parameter>
               <!-- F8: Astro-Quelle Override -->
@@ -189,7 +189,7 @@
                 <Memory CodeSegment="%MID%" Offset="237" BitOffset="0" />
               </Parameter>
               <!-- Phase 2.I.b: Slew-Rate Helligkeit (%/min, 0..100). Offset 238 = 1B. -->
-              <Parameter Id="%AID%_P-%TT%%CC%800" Name="CH%C%SlewRateBrightness" ParameterType="%AID%_PT-LMGHCLSlewRateBrightness" Text="Slew-Rate Helligkeit" Value="20" SuffixText=" %/min">
+              <Parameter Id="%AID%_P-%TT%%CC%800" Name="CH%C%SlewRateBrightness" ParameterType="%AID%_PT-LMGHCLSlewRateBrightness" Text="Slew-Rate Helligkeit" Value="0" SuffixText=" %/min">
                 <Memory CodeSegment="%MID%" Offset="238" BitOffset="0" />
               </Parameter>
 
