@@ -1119,7 +1119,7 @@ void LightManagerChannel::loadProfilesV2()
     for (uint8_t p = 0; p < 4; ++p)
     {
         HCL::ProfileV2& pr = _profilesV2[p];
-        const uint16_t hdr = LMG_ParamCalcIndex(kHdrBase + p * kHdrStride);
+        const uint32_t hdr = LMG_ParamCalcIndex(kHdrBase + p * kHdrStride);
 
         pr.active = (knx.paramByte(hdr) & LMG_CHP1_ActiveMask) != 0;
 
@@ -1157,7 +1157,7 @@ void LightManagerChannel::loadProfilesV2()
         for (uint8_t s = 0; s < HCL::ProfileV2::MAX_SETPOINTS; ++s)
         {
             HCL::SetpointV2& sp = pr.sps[s];
-            const uint16_t b = LMG_ParamCalcIndex(kSpBase + p * kSpProfStride + s * kSpStride);
+            const uint32_t b = LMG_ParamCalcIndex(kSpBase + p * kSpProfStride + s * kSpStride);
 
             sp.active           = (knx.paramByte(b) & LMG_CHP1_SP1_ActiveMask) != 0;
             sp.anchorType       = static_cast<HCL::AnchorType>(knx.paramByte(b + kSpAnchor));
