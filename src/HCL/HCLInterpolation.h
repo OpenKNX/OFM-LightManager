@@ -43,4 +43,18 @@ inline uint16_t interpolateBrightnessFine(uint16_t a, uint16_t b, int32_t t, int
     return static_cast<uint16_t>(lroundf(a * powf(static_cast<float>(b) / a, x)));
 }
 
+/**
+ * Fällige Schritte einer Rampe mit ratePerMin (> 0), höchstens einmal je Sekunde,
+ * damit schnelle Rampen den Bus nicht fluten. lastMs rückt nur um die Zeit der
+ * gelieferten Schritte vor, der Rest sammelt sich an.
+ */
+constexpr uint32_t slewSteps(uint32_t ratePerMin, uint32_t nowMs, uint32_t& lastMs)
+{
+    const uint32_t deltaMs = nowMs - lastMs;
+    if (deltaMs < 1000) return 0;
+    const uint32_t steps = static_cast<uint32_t>(static_cast<uint64_t>(deltaMs) * ratePerMin / 60000);
+    if (steps != 0) lastMs += static_cast<uint32_t>(static_cast<uint64_t>(steps) * 60000 / ratePerMin);
+    return steps;
+}
+
 } // namespace HCL

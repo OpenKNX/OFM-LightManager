@@ -270,7 +270,8 @@ private:
     // 0xFFFF sentinels signal "uninitialized" → first applySlew snaps.
     uint16_t               _appliedKelvin      = 0xFFFF;
     uint16_t               _appliedBrightness  = HCL::kInvalidBrightnessFine; // 0,01-%-Schritte
-    uint32_t               _lastSlewMs         = 0;
+    uint32_t               _lastSlewKelvinMs     = 0;
+    uint32_t               _lastSlewBrightnessMs = 0;
     int8_t                 _lastSlewProfileIdx = -2;  // -2 = uninit, -1 = none
 
     // Phase 2.K.2: zuletzt durch applyAdaptiveBrightness() berechneter Helligkeitswert.

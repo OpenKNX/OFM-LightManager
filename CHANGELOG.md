@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [0.5.3] - 2026-12-04 — Slew-Rampe
+
+* fix(hcl): Die eingestellten Slew-Raten begrenzen die Rampe jetzt wirklich. Bisher ging sie bei jedem Schleifendurchlauf mindestens 1 K bzw. 1 % weiter. Ausgegeben wird höchstens ein Schritt je Sekunde. Wer eine Rate eingestellt hat, sieht nach Sprüngen entsprechend lange Übergänge; `0` schaltet die Rampe ab.
+
 ## [0.5.2] - 2026-12-04 — Kompaktes Laden der Profile
 
 * refactor(hcl): `loadProfilesV2()` lädt die vier Profile mit je zehn Stützpunkten in einer Schleife statt über ausgerollte Makros (vorher 532 einzeln übersetzte Parameterzugriffe in einer Funktion). Die geladenen Werte sind dieselben, die Parameteradressen werden wie in `knx.param*()` in 32 Bit gerechnet (auch ein LMG-Block oberhalb von 64 KiB wird richtig gelesen); die Firmware wird kleiner, gemessen mit OAM-NeoPixel um 11 392 Byte (RP2350) und 18 768 Byte (ESP32-S3).

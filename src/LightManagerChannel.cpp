@@ -1302,7 +1302,8 @@ void LightManagerChannel::computeCurrentValueFromResolved(uint16_t minuteOfDay)
 //   uint16) and ParamLMG_CHSlewRateBrightness (%/min, uint8).
 // - Rate == 0 disables slew on that axis (instant snap).
 // - First call or profile-switch (5a) snaps both axes to target.
-// - State: _appliedKelvin / _appliedBrightness / _lastSlewMs / _lastSlewProfileIdx.
+// - State: _appliedKelvin / _appliedBrightness / _lastSlewKelvinMs /
+//   _lastSlewBrightnessMs / _lastSlewProfileIdx.
 void LightManagerChannel::applySlew(uint32_t nowMs)
 {
     const uint16_t targetK = _currentValue.kelvin;
@@ -1317,14 +1318,11 @@ void LightManagerChannel::applySlew(uint32_t nowMs)
     {
         _appliedKelvin      = targetK;
         _appliedBrightness  = targetB;
-        _lastSlewMs         = nowMs;
+        _lastSlewKelvinMs     = nowMs;
+        _lastSlewBrightnessMs = nowMs;
         _lastSlewProfileIdx = _activeProfileIndex;
         return;
     }
-
-    const uint32_t deltaMs = nowMs - _lastSlewMs;
-    _lastSlewMs = nowMs;
-    if (deltaMs == 0) return;
 
     // Kelvin axis (K/min). Phase 2.I.c: when UseDayNightSlew is enabled, pick
     // SlewRateDay or SlewRateNight based on cached day/night flag; else use
@@ -1335,14 +1333,13 @@ void LightManagerChannel::applySlew(uint32_t nowMs)
                             ? (_cachedIsNight ? ParamLMG_CHSlewRateNight
                                               : ParamLMG_CHSlewRateDay)
                             : ParamLMG_CHSlewRateDay;
-    if (slewK == 0)
+    if (slewK == 0 || _appliedKelvin == targetK)
     {
-        _appliedKelvin = targetK;
+        _appliedKelvin    = targetK;
+        _lastSlewKelvinMs = nowMs; // am Ziel keine Zeit ansammeln
     }
-    else if (_appliedKelvin != targetK)
+    else if (const uint32_t maxStep = HCL::slewSteps(slewK, nowMs, _lastSlewKelvinMs))
     {
-        uint32_t maxStep = (static_cast<uint32_t>(slewK) * deltaMs) / 60000UL;
-        if (maxStep == 0) maxStep = 1;
         if (_appliedKelvin < targetK)
         {
             const uint32_t next = static_cast<uint32_t>(_appliedKelvin) + maxStep;
@@ -1356,19 +1353,15 @@ void LightManagerChannel::applySlew(uint32_t nowMs)
         }
     }
 
-    // Brightness axis (%/min). Schrittweite in ganzen Prozent (mindestens 1 %), weil
-    // diese Funktion in jedem loop() läuft: Feinere Schritte würden die Rampe
-    // verlangsamen und den Bus mit Telegrammen fluten.
+    // Brightness axis (%/min), gerechnet in 0,01-%-Schritten.
     const uint8_t slewB = ParamLMG_CHSlewRateBrightness;
-    if (slewB == 0)
+    if (slewB == 0 || _appliedBrightness == targetB)
     {
-        _appliedBrightness = targetB;
+        _appliedBrightness    = targetB;
+        _lastSlewBrightnessMs = nowMs;
     }
-    else if (_appliedBrightness != targetB)
+    else if (const uint32_t maxStep = HCL::slewSteps(slewB * 100u, nowMs, _lastSlewBrightnessMs))
     {
-        uint32_t maxStep = (static_cast<uint32_t>(slewB) * deltaMs) / 60000UL;
-        if (maxStep == 0) maxStep = 1;
-        maxStep *= 100; // Prozent -> 0,01 %
         if (_appliedBrightness < targetB)
         {
             const uint32_t next = static_cast<uint32_t>(_appliedBrightness) + maxStep;
