@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
-## [Unreleased]
+## [0.5.2] - 2026-12-04 — Kompaktes Laden der Profile
 
 * refactor(hcl): `loadProfilesV2()` lädt die vier Profile mit je zehn Stützpunkten in einer Schleife statt über ausgerollte Makros (vorher 532 einzeln übersetzte Parameterzugriffe in einer Funktion). Die geladenen Werte sind dieselben, die Parameteradressen werden wie in `knx.param*()` in 32 Bit gerechnet (auch ein LMG-Block oberhalb von 64 KiB wird richtig gelesen); die Firmware wird kleiner, gemessen mit OAM-NeoPixel um 11 392 Byte (RP2350) und 18 768 Byte (ESP32-S3).
 * refactor(hcl): Prüfungen beim Kompilieren: Abstände der Profile und Stützpunkte, Lage und Breite jedes Stützpunkt-Felds, Rückgabetyp der Zugriffs-Makros und die Masken der Kopfdaten. Bekommt ein Feld eine Bitmaske oder kommt ein fünftes Profil hinzu, bricht `#error` den Build ab. Eine geänderte ETS-Vorlage fällt so beim Bauen auf, statt falsche Profile zu laden.

@@ -244,7 +244,7 @@ Hinweis: Die Überblendzeit ist in diesem KO nicht enthalten — für weiche Üb
 <!-- DOC HelpContext="HCL-Kanal-StatusColorTemp" -->
 #### KO Status-Soll-Farbtemperatur
 
-`DPT 7.600`, 2 Byte, Kelvin (typisch 2000–6500 K).
+`DPT 7.600`, 2 Byte, Kelvin (1000–20000 K).
 
 Aktiv wenn **Ausgabe verwenden** = `Extern` oder `Beides`, und **Datentyp** = `Helligkeit + Farbtemperatur` oder `Beides`.
 
@@ -610,6 +610,7 @@ Je Lichtmanager zwei Sollwert-KOs; Sichtbarkeit abhängig von Option **Status-KO
 | Externe Helligkeit (lx) | K17 | DPT 9.004 | Externe Helligkeit, Lux-skaliert | `ExtBrightnessDpt = Lux` |
 | Externe Farbtemperatur (K) | K18 | DPT 7.600 | Externe CT-Quelle | `ExtColorTempDpt = Kelvin` |
 | Externe Farbtemperatur (Skalar) | K19 | DPT 5.001 | Externe CT, skaliert | `ExtColorTempDpt = Skalar` |
+| Status-Soll-Helligkeit (0,01 %) | K20 | DPT 8.010 | Helligkeits-Sollwert in 0,01-%-Schritten (0.5.0) | wie K00, zusätzlich „Helligkeit zusätzlich in 0,01-%-Schritten senden (DPT 8.010)“ = Ja |
 
 <!-- DOC HelpContext="HCL-Achsen" -->
 ## HCL-Achsen (F1)
